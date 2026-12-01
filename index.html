@@ -658,15 +658,17 @@ function regScreen(r){
   if (r.status === 'pending') return loginShell(`<div class="card" style="text-align:center"><div style="font-size:34px">⏳</div><b>รอผู้บริหารอนุมัติ</b><div class="mut" style="margin-top:4px">ส่งคำขอแล้ว · เบอร์ ${esc(r.reg && r.reg.phone)} · ชื่อเล่น ${esc(r.reg && r.reg.nick)}<br>อนุมัติแล้วจะมีข้อความแจ้งใน LINE</div></div><button class="btn btn-ghost" id="rcheck">ตรวจสอบอีกครั้ง</button>`), ($('rcheck').onclick = () => reload());
   if (r.status === 'inactive') return loginShell('<div class="msg show err">บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้บริหาร</div>');
   loginShell(`<div class="msg${r.status === 'rejected' ? ' show err' : ''}" id="regMsg">${r.status === 'rejected' ? 'คำขอก่อนหน้าไม่ได้รับอนุมัติ ส่งใหม่ได้' : ''}</div>
+    <div class="field"><label>ชื่อ-นามสกุล (ตามบัตรประชาชน)</label><input class="in" id="rName" maxlength="80" placeholder="เช่น สมชาย ใจดี" autocomplete="name"></div>
     <div class="field"><label>เบอร์มือถือ</label><input class="in" id="rPhone" inputmode="numeric" maxlength="10" placeholder="0812345678" autocomplete="tel"></div>
     <div class="field"><label>ชื่อเล่น</label><input class="in" id="rNick" maxlength="20" placeholder="เช่น ต้น, แป้ง"></div>
     <div class="hint" style="margin:-4px 0 14px">${r.line && r.line.name ? `LINE: ${esc(r.line.name)} · ` : ''}ลงทะเบียนครั้งเดียว ผู้บริหารอนุมัติแล้วใช้งานผ่าน LINE ได้เลย ไม่ต้องจำรหัสผ่าน</div>
     <button class="btn btn-primary" id="rBtn">ลงทะเบียน</button>`);
   $('rBtn').onclick = e => run(e.target, async () => {
-    const phone = $('rPhone').value.trim(), nick = $('rNick').value.trim();
+    const phone = $('rPhone').value.trim(), nick = $('rNick').value.trim(), fullName = $('rName').value.trim().replace(/\s+/g, ' ');
+    if (fullName.split(' ').length < 2) return flash('regMsg', 'กรุณากรอกชื่อและนามสกุล (เว้นวรรคระหว่างชื่อกับนามสกุล)');
     if (!/^0\d{9}$/.test(phone)) return flash('regMsg', 'เบอร์มือถือต้องเป็น 10 หลักและขึ้นต้นด้วย 0');
     if (!nick) return flash('regMsg', 'กรุณากรอกชื่อเล่น');
-    try { await api('register', { phone, nick }); await reload(); } catch (err){ flash('regMsg', err.message); }
+    try { await api('register', { phone, nick, fullName }); await reload(); } catch (err){ flash('regMsg', err.message); }
   });
 }
 
@@ -1077,7 +1079,8 @@ const V = {
   },
   async 'a-regs'(){
     const R = await api('regsPending'); S.regCount = R.regs.length;
-    return top('อนุมัติลงทะเบียน', 'admin') + (R.regs.length ? R.regs.map(r => `<div class="card"><div style="display:flex;gap:10px;align-items:center">${r.line_picture ? `<img src="${esc(r.line_picture)}" alt="" style="width:46px;height:46px;border-radius:50%">` : '<div class="pv" style="width:46px;height:46px;border-radius:50%;font-size:18px">👤</div>'}<div style="flex:1"><b>${esc(r.nick)}</b> <span class="mut">LINE: ${esc(r.line_name || '-')}</span><div class="mut">เบอร์ ${esc(r.phone)} · ${thD(r.created_at)}</div></div></div>
+    return top('อนุมัติลงทะเบียน', 'admin') + (R.regs.length ? R.regs.map(r => `<div class="card"><div style="display:flex;gap:10px;align-items:center">${r.line_picture ? `<img src="${esc(r.line_picture)}" alt="" style="width:46px;height:46px;border-radius:50%">` : '<div class="pv" style="width:46px;height:46px;border-radius:50%;font-size:18px">👤</div>'}<div style="flex:1"><b>${esc(r.full_name || '(ไม่ได้ระบุชื่อ)')}</b> <span class="mut">(${esc(r.nick)})</span><div class="mut">เบอร์ ${esc(r.phone)} · LINE: ${esc(r.line_name || '-')} · ${thD(r.created_at)}</div></div></div>
+      <div class="hint" style="margin-top:8px;color:${r.emp_id ? 'var(--brand)' : '#B5651D'}">${r.emp_id ? `✓ ระบบจับคู่ให้แล้ว: ${esc((R.free.find(e => e.id === r.emp_id) || {}).name || r.emp_id)} — ตรวจสอบแล้วกดอนุมัติ` : '⚠️ ไม่พบชื่อหรือเบอร์นี้ในทะเบียน — เลือกพนักงานเอง หรือเพิ่มในทะเบียนก่อน'}</div>
       <div class="field" style="margin-top:10px"><label>เชื่อมกับชื่อในทะเบียน *</label><select class="in" id="rg-${r.id}"><option value="">— เลือกพนักงาน —</option>${R.free.map(e => `<option value="${e.id}"${e.id === r.emp_id ? ' selected' : ''}>${esc(e.name)} · ${esc(e.dept)}</option>`).join('')}</select></div>
       <div class="jacts"><button class="btn-sm solid" data-reg="${r.id}:1">✅ อนุมัติ</button><button class="btn-sm" data-reg="${r.id}:0" style="border-color:var(--line);color:var(--muted)">ไม่อนุมัติ</button></div></div>`).join('') : '<div class="empty">ไม่มีคำขอรออนุมัติ</div>');
   },
@@ -1272,7 +1275,7 @@ function mockApi(action, p){
   const ok = x => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(x))), 80)), bad = m => new Promise((_, r) => setTimeout(() => r(new Error(m)), 80));
   switch (action){
     case 'me': return ok(M.status === 'linked' ? { status:'linked', me:M.me, perms:{ jobs:'all', att:'all', approve:'all', payroll:true, cal:true, yield:true, regs:true, emps:true, salary:true, settings:true }, unread:1, settings:{ office:{ lat:null, lng:null, radius:200 }, work:{ start:'08:00', end:'17:00' } }, att:M.att } : { status:M.status, reg:M.reg, line:{ name:'Thanakit' } });
-    case 'register': M.me.nick = p.nick; M.status = p.phone === '0661515636' ? 'linked' : 'pending'; M.reg = p; return ok({ status:M.status });
+    case 'register': M.me.nick = p.nick; M.status = p.phone === '0661515636' ? 'linked' : 'pending'; M.reg = p; M.regs[0].full_name = 'บุญมา กิ้งทอง'; M.regs[0].emp_id = 'EMP001'; return ok({ status:M.status });
     case 'jobsMine': return ok({ rows:M.jobs.filter(j => j.assignees.includes(M.me.id)), people:M.people });
     case 'jobsBoard': return ok({ rows:M.jobs.map(j => Object.assign({ photos:[] }, j)), people:M.people });
     case 'jobStart': M.jobs.find(j => j.id === p.id).status = 'doing'; return ok({ ok:true });
