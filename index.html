@@ -708,9 +708,9 @@ function slipHtml(s, co = {}, est){
   const INC = [['salary', s.emp.pay_type === 'daily' ? `ค่าแรงรายวัน (${s.days} วัน × ${fmt(s.emp.daily_rate)})` : 'เงินเดือน'],['ot', `ค่าล่วงเวลา OT${s.otHours ? ` (${fmt(s.otHours)} ชม.)` : ''}`],['allowance','OT / เบี้ยเลี้ยง'],['diligence','เบี้ยขยัน'],['incentive','INC'],['other','พิเศษอื่น'],['cash','เงินสดย่อย (คืน)']];
   const DED = [['tax','ภาษีหัก ณ ที่จ่าย'],['sso','ประกันสังคม 5%'],['fine','ปรับ'],['guarantee','ค้ำประกัน'],['advance','เบิกล่วงหน้า'],['refund','คืนบริษัท'],['unpaid', `ลาไม่รับค่าจ้าง${s.unpaidDays ? ` (${fmt(s.unpaidDays)} วัน)` : ''}`],['otherDed','หักอื่น ๆ']];
   const rows = (L, o) => L.map(([k, l]) => `<div class="sd-row"><span>${l}</span><span class="v${o[k] ? '' : ' z'}">${o[k] ? fmt(o[k]) : '–'}</span></div>`).join('');
-  return `<div class="slipdoc m">${est ? '<div class="wm">ประมาณการ</div>' : ''}
+  return `<div class="slipdoc m">
     <div class="sd-head"><img src="${LOGO_G}" alt=""><div class="sd-co"><b>${esc(co.name || 'บริษัท กินดี มีทรัพย์ จำกัด')}</b><span>${esc(co.address || '')}</span><span>เลขประจำตัวผู้เสียภาษี ${esc(co.taxId || '-')}</span><span>โทร ${esc(co.phone || '-')} · ${esc(co.email || '-')}</span></div></div>
-    <div class="sd-title"><b>PAYSLIP</b><span>ใบแจ้งเงินเดือน งวด${monthTH(s.month)}</span><i class="${est ? 'est' : 'closed'}">${est ? 'ประมาณการ' : 'ปิดงวดแล้ว'}</i></div>
+    <div class="sd-title"><b>PAYSLIP</b><span>ใบแจ้งเงินเดือน งวด${monthTH(s.month)}</span><i class="${est ? 'est' : 'closed'}">${est ? 'เรียลไทม์ · ยังไม่ปิดงวด' : 'ปิดงวดแล้ว'}</i></div>
     <div class="sd-info"><div><small>ชื่อ-นามสกุล</small><b>${esc(s.emp.name)}</b></div><div><small>รหัสพนักงาน</small><b>${esc(s.emp.id)}</b></div><div><small>ฝ่าย</small><b>${esc(s.emp.dept)}</b></div><div><small>ตำแหน่ง</small><b>${esc(s.emp.position || '-')}</b></div><div><small>เลขที่บัญชี</small><b>${esc(maskAcct(s.emp.bank))}</b></div><div><small>รูปแบบ</small><b>${s.emp.pay_type === 'daily' ? 'รายวัน' : 'รายเดือน'}</b></div></div>
     <div class="sd-cols"><div class="sd-panel"><div class="sd-ph">รายได้ <small>บาท</small></div>${rows(INC, s.inc)}<div class="sd-pf"><span>รวมรายได้</span><span class="v">${fmt(s.gross)}</span></div></div>
       <div class="sd-panel"><div class="sd-ph">รายการหัก <small>บาท</small></div>${rows(DED, s.ded)}<div class="sd-pf ded"><span>รวมรายการหัก</span><span class="v">${fmt(s.totalDed)}</span></div></div></div>
@@ -807,7 +807,7 @@ const V = {
   async mowst(){
     const R = await api('mowStatus'), last = {};
     R.rows.forEach(r => { if (!last[r.zone] || r.last > last[r.zone]) last[r.zone] = r.last; });
-    const rows = MOW_ZONES_ARR().map(z => [z, last[z], last[z] ? -daysTo(last[z]) : null]).sort((a, b) => (b[2] ?? 999) - (a[2] ?? 999));
+    const rows = MOW_ZONES.map(z => [z, last[z], last[z] ? -daysTo(last[z]) : null]).sort((a, b) => (b[2] ?? 999) - (a[2] ?? 999));
     const c = mowCycle(), st = n => n == null ? ['no','ยังไม่มีบันทึก'] : n > c ? ['no','ถึงรอบตัดแล้ว'] : n > c * 0.7 ? ['wait','ใกล้ถึงรอบ'] : ['ok','เรียบร้อย'];
     return top('สถานะตัดหญ้า', 'home') + `<div class="mut" style="margin:-8px 0 12px">รอบตัดหญ้า ${mowCycle()} วัน · เรียงจากพื้นที่ที่ตัดนานที่สุด</div>
       <div class="card" style="padding:2px 14px">${rows.map(([z, d, n]) => `<div class="li"><div class="ic">✂️</div><div class="tx"><b>${esc(ZN(z))}</b><div class="sub">${d ? `ตัดล่าสุด ${thD(d)} · ${n} วันที่แล้ว` : 'ยังไม่มีบันทึก'}</div></div><span class="st ${st(n)[0]}">${st(n)[1]}</span></div>`).join('')}</div>
@@ -924,8 +924,11 @@ const V = {
   },
   async slip(){
     const R = await api('slipMine', { month:S.slipMonth });
-    if (!R.slip) return top('สลิปเงินเดือน', 'hr') + '<div class="empty">ยังไม่มีสลิป<br><span class="mut">สลิปจะออกเมื่อปิดงวดเงินเดือนแล้ว</span></div>';
-    return top('สลิปเงินเดือน', 'hr') + `${R.months.length > 1 ? `<div class="field"><select class="in" id="slipM">${R.months.map(m => `<option value="${m}"${m === R.slip.month ? ' selected' : ''}>งวด ${monthTH(m)}</option>`).join('')}</select></div>` : ''}${slipHtml(R.slip, R.company)}`;
+    if (!R.slip) return top('สลิปเงินเดือน', 'hr') + '<div class="empty">ยังไม่มีข้อมูลเงินเดือน</div>';
+    const sel = R.months.length > 1 ? `<div class="field"><select class="in" id="slipM">${R.months.map(m => `<option value="${m}"${m === R.slip.month ? ' selected' : ''}>งวด ${monthTH(m)}${R.live && m === R.slip.month ? ' (เรียลไทม์)' : ''}</option>`).join('')}</select></div>` : '';
+    const info = R.live ? `<div class="card box" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>🟢 ยอดเรียลไทม์</b><div class="mut">อัปเดต ${hm(R.at)} น. · คิดจากวันมาทำงานและคำขอที่อนุมัติแล้ว ยอดจริงยืนยันเมื่อปิดงวด</div></div><button class="btn btn-ghost sm" id="slipRf" aria-label="รีเฟรช" style="width:auto;padding:8px 14px;white-space:nowrap;flex:none">↻</button></div>
+      ${R.pending.length ? `<div class="mut" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)">⏳ รออนุมัติ (ยังไม่รวมในยอด):<br>${R.pending.map(r => '· ' + esc(reqLabel(r))).join('<br>')}</div>` : ''}</div>` : '';
+    return top('สลิปเงินเดือน', 'hr') + sel + info + slipHtml(R.slip, R.company, R.live);
   },
   // ----- farm areas -----
   async zones(){
@@ -1167,7 +1170,7 @@ AFTER.holidays = () => {
   document.querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => run(b, async () => { try { await api('holidaySave', { day:b.dataset.hdel, remove:true }); toast('ลบวันหยุดแล้ว'); render(); } catch (err){ toast(err.message); } }));
   const h = $('hSave'); if (h) h.onclick = () => run(h, async () => { try { await api('holidaySave', { day:$('hDay').value, name:$('hName').value.trim() }); toast('เพิ่มวันหยุดแล้ว'); render(); } catch (err){ flash('hMsg', err.message); } });
 };
-AFTER.slip = () => { const s = $('slipM'); if (s) s.onchange = () => { S.slipMonth = s.value; render(); }; };
+AFTER.slip = () => { const s = $('slipM'); if (s) s.onchange = () => { S.slipMonth = s.value; render(); }; const r = $('slipRf'); if (r) r.onclick = () => render(); };
 AFTER.zones = () => document.querySelectorAll('[data-zone]').forEach(b => b.onclick = () => { S.zoneId = b.dataset.zone; go('zone'); });
 AFTER.zone = () => { const b = document.querySelector('[data-farmzone]'); if (b) b.onclick = () => { S.farmZone = b.dataset.farmzone; go('farm'); }; };
 AFTER['a-zones'] = () => {
@@ -1293,7 +1296,7 @@ function mockApi(action, p){
     case 'reqDecide': case 'holidaySave': case 'zonesSave': return ok({ ok:true });
     case 'holidays': return ok({ rows:[{ d:'2026-12-05', name:'วันพ่อแห่งชาติ' }, { d:'2026-12-10', name:'วันรัฐธรรมนูญ' }] });
     case 'slipMine': case 'payMonth': { const sl = { month:'2026-11', emp:{ id:'EMP001', name:'นายบุญมา กิ้งทอง', dept:'ฝ่ายเกษตร', position:'พนักงานเกษตร', bank:'ธนาคารกสิกรไทย 165-2522544', pay_type:'monthly', daily_rate:0 }, days:24, otHours:4, unpaidDays:0, inc:{ salary:10560, ot:264, allowance:0, diligence:500, incentive:0, other:0, cash:0 }, gross:11324, ded:{ tax:0, sso:528, fine:10, guarantee:0, advance:0, refund:80, unpaid:0, otherDed:0 }, totalDed:618, net:10706, adj:{} };
-      return action === 'slipMine' ? ok({ months:['2026-11'], slip:sl, company:{ name:'บริษัท กินดี มีทรัพย์ จำกัด', address:'664/5 ถนนพระราม 3 แขวงบางโพงพาง เขตยานนาวา กรุงเทพฯ 10120', taxId:'0105563163031', email:'Kindeemeesup@gmail.com', phone:'094-5916565' } }) : ok({ month:p.month, closed:false, slips:[sl] }); }
+      return action === 'slipMine' ? ok({ months:['2026-12','2026-11'], live:true, at:new Date().toISOString(), pending:[{ type:'ot', date_from:bkkToday(), hours:2 }], slip:Object.assign({}, sl, { month:'2026-12' }), company:{ name:'บริษัท กินดี มีทรัพย์ จำกัด', address:'664/5 ถนนพระราม 3 แขวงบางโพงพาง เขตยานนาวา กรุงเทพฯ 10120', taxId:'0105563163031', email:'Kindeemeesup@gmail.com', phone:'094-5916565' } }) : ok({ month:p.month, closed:false, slips:[sl] }); }
     case 'payAdjSave': case 'payClose': return ok({ ok:true, n:1 });
     case 'attMonth': return ok({ month:p.month, staff:M.people.filter(e => e.role !== 'owner'), rows:[{ emp_id:'EMP001', d:bkkToday(), kind:'in', at:new Date().toISOString(), mode:'onsite', distance_m:30 }], leave:[], holidays:[] });
     case 'dailyReport': return ok({ date:p.date, logs:M.logs.map(l => Object.assign({ name:M.me.name, nick:'กิจ', created_at:new Date().toISOString() }, l)), jobs:M.jobs, came:3, people:M.people });
