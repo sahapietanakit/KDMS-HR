@@ -1,0 +1,12 @@
+{
+  "name": "ฟาร์มธรรมชาติภัณฑ์ HR",
+  "short_name": "KDMS HR",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F7F2EA",
+  "theme_color": "#488363",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
