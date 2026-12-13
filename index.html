@@ -2,6 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ฟาร์มธรรมชาติภัณฑ์ HR</title>
@@ -517,6 +519,22 @@
   .slipdoc.m .sd-info div:nth-child(2n){border-right:none}.slipdoc.m .sd-info div:nth-last-child(-n+2){border-bottom:none}
   .slipdoc.m .sd-info b{font-size:13px}.slipdoc.m .sd-cols{grid-template-columns:1fr;gap:12px}
   .slipdoc.m .sd-row{font-size:12.5px;min-height:30px}.slipdoc.m .sd-net{padding:10px 14px}.slipdoc.m .sd-net .amt{font-size:22px}.slipdoc.m .wm{font-size:56px}
+  .calbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 10px 10px}
+  .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;text-align:center}
+  .calhead b{font-size:17px;display:block}.calhead small{font-size:11.5px;color:var(--muted)}
+  .calnav{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-width:44px;height:40px;font-size:22px;color:var(--brand);font-family:inherit;cursor:pointer}
+  .calnav.today-btn{display:block;margin:8px auto 0;font-size:13px;height:32px;padding:0 14px}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .calgrid.wk div{text-align:center;font-size:11.5px;color:var(--muted);padding:2px 0 4px}.calgrid .is-sun,.calgrid.wk .is-sun{color:#C0533A}
+  .cd{aspect-ratio:1/1.05;border:none;background:transparent;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 0;font-family:inherit;color:var(--ink);cursor:pointer;min-height:42px}
+  .cd.is-empty{cursor:default}.cd .n{font-size:14.5px;line-height:1.2;width:28px;height:28px;display:grid;place-items:center;border-radius:50%}
+  .cd.is-past .n{opacity:.55}.cd.is-today .n{background:var(--brand-l);color:var(--brand);font-weight:600}
+  .cd.is-sel{background:var(--brand)}.cd.is-sel .n{color:#fff;background:transparent;opacity:1}
+  .cd .dots{display:flex;gap:2px;margin-top:3px;height:6px;align-items:center}.cd .dots i{width:6px;height:6px;border-radius:50%;display:block}
+  .cd .dots b{font-size:9px;line-height:6px;color:var(--muted)}.cd.is-sel .dots i{box-shadow:0 0 0 1.5px #fff}.cd.is-sel .dots b{color:#fff}
+  .calday{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 10px}.calday b{font-size:15px;color:var(--brand)}.calday span{font-size:12.5px;color:var(--muted)}
+  .callegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .callegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
   .bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--brand-m)}
   .center{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px}
   .spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--brand-l);border-top-color:var(--brand);animation:sp 1s linear infinite}
@@ -596,11 +614,25 @@ const PERM_LABELS = [['jobs','จ่ายงาน & ติดตามงา�
 const SCOPE_TH = { none:'ไม่มีสิทธิ์', dept:'เฉพาะฝ่ายตัวเอง', all:'ทุกฝ่าย' };
 
 // ====== API ======
+// remembered login: after the first LINE sign-in the server gives this phone a token, so the app opens straight in next time
+const SKEY = 'kdmsHrSession';
+const getSess = () => { try { return localStorage.getItem(SKEY) || ''; } catch { return ''; } };
+const setSess = v => { try { v ? localStorage.setItem(SKEY, v) : localStorage.removeItem(SKEY); } catch {} };
+let liffReady = false;
+async function lineLogin(){
+  if (!liffReady){ await liff.init({ liffId:CFG.LIFF_ID }); liffReady = true; }
+  if (!liff.isLoggedIn()){ liff.login({ redirectUri:location.href }); return false; }
+  return true;
+}
 async function api(action, p = {}){
   if (MOCK) return mockApi(action, p);
-  const r = await fetch(CFG.API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ action, idToken:liff.getIDToken(), p }) });
+  const sess = getSess();
+  const body = sess ? { action, session:sess, p } : { action, idToken:liff.getIDToken(), p, remember:true };
+  const r = await fetch(CFG.API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
   const j = await r.json().catch(() => ({ error:'เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต' }));
-  if (r.status === 401){ liff.logout(); liff.login({ redirectUri:location.href }); }
+  if (r.status === 401 && sess){ setSess(''); if (await lineLogin()) return api(action, p); throw new Error('กำลังเข้าสู่ระบบด้วย LINE…'); }
+  if (r.status === 401){ setSess(''); liff.logout(); liff.login({ redirectUri:location.href }); }
+  if (j.session) setSess(j.session);
   if (!r.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด');
   return j;
 }
@@ -636,12 +668,22 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
+const APP_VER = '202612132236';
+// LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
+async function freshPage(){
+  if (MOCK) return false;
+  try {
+    const v = (await (await fetch('version.txt?t=' + Date.now(), { cache:'no-store' })).text()).trim();
+    if (v && v !== APP_VER && sessionStorage.getItem('hrReload') !== v){ sessionStorage.setItem('hrReload', v); const u = new URL(location.href); u.searchParams.set('v', v); location.replace(u.toString()); return true; }
+  } catch {}
+  return false;
+}
 async function boot(){
   try {
+    if (await freshPage()) return;
     if (!MOCK){
       if (!CFG.LIFF_ID || CFG.LIFF_ID.startsWith('__')) return fatal('ยังไม่ได้ใส่ LIFF ID ในไฟล์ index.html');
-      await liff.init({ liffId:CFG.LIFF_ID });
-      if (!liff.isLoggedIn()) return liff.login({ redirectUri:location.href });
+      if (!getSess() && !(await lineLogin())) return;
     }
     await reload();
   } catch (e){ fatal(e.message || 'เปิดแอปไม่ได้'); }
@@ -822,21 +864,42 @@ const V = {
       <button class="btn btn-primary" data-go="farm">บันทึกการตัดหญ้า</button>`;
   },
   async cal(){
-    const E = await api('events'), up = E.rows.filter(e => (e.end_date || e.start_date) >= bkkToday());
-    let lastD = '';
-    return top('ปฏิทินกิจกรรมฟาร์ม', 'home') + `<div class="mut" style="margin:-8px 0 12px">ทัศนศึกษา ผู้เข้าพัก Villa ลานกางเต็นท์ และกิจกรรมอื่น ๆ</div>
-      ${PP().cal ? '<button class="btn btn-primary" data-go="calnew" style="margin-bottom:6px">+ ลงกิจกรรมใหม่</button>' : ''}
-      ${up.length ? up.map(e => { const d = e.start_date < bkkToday() ? bkkToday() : e.start_date, h = d !== lastD ? `<div class="sec-title" style="margin-top:12px">${thDL(d)}</div>` : ''; lastD = d; const ev = EV(e.type);
-        return h + `<div class="evc" style="border-left-color:${ev[3]}"><div class="jh"><span class="jic">${ev[2]}</span><div class="jt"><b>${esc(e.title)}</b><div class="mut">${ev[1]}</div></div><div class="jbadges">${evSoon(e)}</div></div>
-          <div class="jm"><span>📅 ${evWhen(e)}</span>${e.time_text ? `<span>🕘 ${esc(e.time_text)}</span>` : ''}${e.zone ? `<span>📍 ${esc(ZN(e.zone))}</span>` : ''}${e.pax ? `<span>👥 ${fmt(e.pax)} คน</span>` : ''}${e.contact ? `<span>☎️ ${esc(e.contact)}</span>` : ''}</div>
-          ${e.detail ? `<div class="jd">${esc(e.detail)}</div>` : ''}<div class="jm"><span>🔔 แจ้ง: ${esc((e.depts || []).includes('all') ? 'ทุกฝ่าย' : (e.depts || []).join(', '))}</span><span>ลงโดย ${esc(e.by_name || '-')}</span></div>
-          ${PP().settings || e.by_emp === S.me.id ? `<div class="jacts"><button class="small-btn ${S.edel === e.id ? 'no' : 'sec'} xs" data-edel="${e.id}">${S.edel === e.id ? 'ยืนยันลบ' : 'ลบ'}</button></div>` : ''}</div>`; }).join('') : '<div class="empty">ยังไม่มีกิจกรรม</div>'}`;
+    const t = bkkToday(), m = S.calMonth || t.slice(0, 7), y = +m.slice(0, 4), mo = +m.slice(5);
+    const first = `${m}-01`, last = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+    const sel = S.calDay && S.calDay.startsWith(m) ? S.calDay : (t.startsWith(m) ? t : first);
+    const E = await api('events', { from:first, to:last });
+    const on = d => E.rows.filter(e => e.start_date <= d && (e.end_date || e.start_date) >= d);
+    const pad = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), n = +last.slice(8);
+    const cells = [];
+    for (let k = 0; k < pad; k++) cells.push('<div class="cd is-empty"></div>');
+    for (let dd = 1; dd <= n; dd++){
+      const d = `${m}-${String(dd).padStart(2, '0')}`, L = on(d), dow = (pad + dd - 1) % 7;
+      cells.push(`<button class="cd${d === t ? ' is-today' : ''}${d === sel ? ' is-sel' : ''}${dow === 0 ? ' is-sun' : ''}${d < t ? ' is-past' : ''}" data-cday="${d}" aria-label="${thDL(d)}${L.length ? ` มี ${L.length} กิจกรรม` : ''}"><span class="n">${dd}</span>
+        <span class="dots">${L.slice(0, 3).map(e => `<i style="background:${EV(e.type)[3]}"></i>`).join('')}${L.length > 3 ? '<b>+</b>' : ''}</span></button>`);
+    }
+    const day = on(sel), monthCount = E.rows.length;
+    const card = e => { const ev = EV(e.type); return `<div class="evc" style="border-left-color:${ev[3]}"><div class="jh"><span class="jic">${ev[2]}</span><div class="jt"><b>${esc(e.title)}</b><div class="mut">${ev[1]}</div></div><div class="jbadges">${evSoon(e)}</div></div>
+      <div class="jm"><span>📅 ${evWhen(e)}</span>${e.time_text ? `<span>🕘 ${esc(e.time_text)}</span>` : ''}${e.zone ? `<span>📍 ${esc(ZN(e.zone))}</span>` : ''}${e.pax ? `<span>👥 ${fmt(e.pax)} คน</span>` : ''}${e.contact ? `<span>☎️ ${esc(e.contact)}</span>` : ''}</div>
+      ${e.detail ? `<div class="jd">${esc(e.detail)}</div>` : ''}<div class="jm"><span>🔔 แจ้ง: ${esc((e.depts || []).includes('all') ? 'ทุกฝ่าย' : (e.depts || []).join(', '))}</span><span>ลงโดย ${esc(e.by_name || '-')}</span></div>
+      ${PP().settings || e.by_emp === S.me.id ? `<div class="jacts"><button class="small-btn ${S.edel === e.id ? 'no' : 'sec'} xs" data-edel="${e.id}">${S.edel === e.id ? 'ยืนยันลบ' : 'ลบ'}</button></div>` : ''}</div>`; };
+    const used = [...new Set(E.rows.map(e => e.type))].map(EV);
+    return top('ปฏิทินกิจกรรมฟาร์ม', 'home') + `
+      <div class="calbox">
+        <div class="calhead"><button class="calnav" data-cm="-1" aria-label="เดือนก่อน">‹</button><div><b>${MTHL[mo - 1]} ${y + 543}</b><small>${monthCount ? `${monthCount} กิจกรรมในเดือนนี้` : 'ยังไม่มีกิจกรรม'}</small></div><button class="calnav" data-cm="1" aria-label="เดือนถัดไป">›</button></div>
+        <div class="calgrid wk">${['อา','จ','อ','พ','พฤ','ศ','ส'].map((w, k) => `<div${k === 0 ? ' class="is-sun"' : ''}>${w}</div>`).join('')}</div>
+        <div class="calgrid">${cells.join('')}</div>
+        ${!t.startsWith(m) ? '<button class="calnav today-btn" data-cm="0">กลับไปวันนี้</button>' : ''}
+        ${used.length ? `<div class="callegend">${used.map(v => `<span><i style="background:${v[3]}"></i>${v[1]}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="calday"><b>${thDL(sel)}${sel === t ? ' · วันนี้' : ''}</b><span>${day.length ? `${day.length} กิจกรรม` : ''}</span></div>
+      ${day.length ? day.map(card).join('') : '<div class="empty" style="padding:22px 10px">ไม่มีกิจกรรมในวันนี้</div>'}
+      ${PP().cal ? `<button class="btn btn-primary" id="calAdd" style="margin-top:6px">+ ลงกิจกรรมวันที่ ${+sel.slice(8)} ${MTH[mo - 1]}</button>` : ''}`;
   },
   async calnew(){
     return top('ลงกิจกรรมใหม่', 'cal') + `<div class="card box"><div class="fgrid2">
       <div class="w2"><label>ประเภทกิจกรรม</label><select class="sm" id="cfType">${EVT.map(e => `<option value="${e[0]}">${e[2]} ${e[1]}</option>`).join('')}</select></div>
       <div class="w2"><label>ชื่อกิจกรรม / ผู้เข้าพัก *</label><input class="sm" id="cfTitle" maxlength="80"></div>
-      <div><label id="cfStartL">วันที่ *</label><input class="sm" type="date" id="cfStart" value="${bkkToday()}"></div><div><label id="cfEndL">ถึงวันที่</label><input class="sm" type="date" id="cfEnd"></div>
+      <div><label id="cfStartL">วันที่ *</label><input class="sm" type="date" id="cfStart" value="${S.calNewDate && S.calNewDate >= bkkToday() ? S.calNewDate : bkkToday()}"></div><div><label id="cfEndL">ถึงวันที่</label><input class="sm" type="date" id="cfEnd"></div>
       <div><label>เวลา</label><input class="sm" id="cfTime" maxlength="30" placeholder="เช่น 09:00–15:00"></div><div><label>จำนวนคน</label><input class="sm" type="number" min="0" inputmode="numeric" id="cfPax"></div>
       <div><label>พื้นที่</label><select class="sm" id="cfZone"><option value="">— ไม่ระบุ —</option>${ZONES_ARR().map(z => `<option value="${z[0]}">${z[1]}</option>`).join('')}</select></div>
       <div><label>แจ้งเตือนล่วงหน้า</label><select class="sm" id="cfRemind"><option value="0">วันงาน</option><option value="1" selected>1 วันก่อน</option><option value="3">3 วันก่อน</option><option value="7">7 วันก่อน</option></select></div>
@@ -882,6 +945,7 @@ const V = {
       <div class="card" style="text-align:center"><div style="width:72px;height:72px;border-radius:50%;background:var(--brand-l);display:grid;place-items:center;font-size:30px;margin:0 auto 8px">👤</div>
         <b style="font-size:17px">${esc(S.me.name)}</b><div class="mut" style="font-size:13px">${esc(S.me.id)} · ${esc(S.me.position)} · ${esc(S.me.dept)}</div><div style="margin-top:6px"><span class="tag">${ROLES[S.me.role]}</span></div></div>
       <div class="card">${kv('ชื่อเล่น', esc(S.me.nick || '-'))}${kv('เบอร์มือถือ', esc(S.me.phone || '-'))}${kv('ฝ่าย', esc(S.me.dept))}${kv('การเข้าสู่ระบบ', 'ผ่าน LINE')}</div>
+      ${MOCK || getSess() ? `<button class="btn btn-ghost" id="logoutBtn" style="margin-top:4px">${S.logoutOk ? 'กดอีกครั้งเพื่อยืนยันออกจากระบบ' : 'ออกจากระบบเครื่องนี้'}</button><div class="hint" style="text-align:center;margin-top:6px">เครื่องนี้จำการเข้าสู่ระบบไว้ ไม่ต้องล็อกอินใหม่ทุกครั้ง</div>` : ''}
       <div class="foot">© บริษัท กินดี มีทรัพย์ จำกัด<br>ฟาร์มธรรมชาติภัณฑ์ · People Haus</div>`;
   },
   // ----- requests: leave / OT / petty cash -----
@@ -1158,6 +1222,7 @@ AFTER.checkin = () => {
   });
 };
 
+AFTER.profile = () => { const b = $('logoutBtn'); if (b) b.onclick = () => { if (!S.logoutOk){ S.logoutOk = true; return render(); } run(b, async () => { try { await api('logout'); } catch {} setSess(''); S.logoutOk = false; try { if (liffReady && liff.isLoggedIn() && !liff.isInClient()) liff.logout(); } catch {} loginShell('<div class="msg show">ออกจากระบบแล้ว</div><button class="btn btn-primary" onclick="location.reload()">เข้าสู่ระบบอีกครั้ง</button>'); }); }; };
 AFTER.req = () => {
   const rc = document.querySelector('[data-receipt]');
   if (rc) rc.onchange = async () => { try { S.receipt = await readPhoto(rc.files[0]); const pv = $('rqPv'); pv.style.backgroundImage = `url('${S.receipt}')`; pv.style.borderStyle = 'solid'; pv.textContent = ''; } catch { toast('อ่านรูปไม่ได้'); } };
@@ -1211,7 +1276,13 @@ AFTER.jobs = () => {
   bindFarm('jd', o); $('ff-jd').scrollIntoView({ block:'center' });
   fin.onclick = () => run(fin, async () => { try { const v = farmVals('jd', o); await api('jobFinish', Object.assign({ id:j.id, taskLabel:jname(j) }, v)); S.closing = null; S.photos.jd = []; toast('ปิดงานแล้ว'); render(); } catch (err){ flash('jdMsg', err.message); } });
 };
-AFTER.cal = () => document.querySelectorAll('[data-edel]').forEach(b => b.onclick = () => { if (S.edel !== b.dataset.edel){ S.edel = b.dataset.edel; return render(); } run(b, async () => { try { await api('eventDelete', { id:b.dataset.edel }); S.edel = null; toast('ลบกิจกรรมแล้ว'); render(); } catch (err){ toast(err.message); } }); });
+AFTER.cal = () => {
+  document.querySelectorAll('[data-cday]').forEach(b => b.onclick = () => { S.calDay = b.dataset.cday; S.edel = null; render(); });
+  document.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { const k = +b.dataset.cm, t = bkkToday(); if (!k){ S.calMonth = t.slice(0, 7); S.calDay = t; } else { const [y, m] = (S.calMonth || t.slice(0, 7)).split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); S.calMonth = d.toISOString().slice(0, 7); S.calDay = null; } S.edel = null; render(); });
+  const ad = $('calAdd'); if (ad) ad.onclick = () => { S.calNewDate = S.calDay || bkkToday(); go('calnew'); };
+  AFTER.calDel();
+};
+AFTER.calDel = () => document.querySelectorAll('[data-edel]').forEach(b => b.onclick = () => { if (S.edel !== b.dataset.edel){ S.edel = b.dataset.edel; return render(); } run(b, async () => { try { await api('eventDelete', { id:b.dataset.edel }); S.edel = null; toast('ลบกิจกรรมแล้ว'); render(); } catch (err){ toast(err.message); } }); });
 AFTER.calnew = () => {
   const DEF = { trip:['G',['ฝ่ายบริการ','ฝ่ายเกษตร']], villa:['A',['ฝ่ายบริการ']], camp:['E',['ฝ่ายบริการ']], event:['A',['ฝ่ายบริการ','ฝ่ายสนับสนุน']], train:['',['all']], other:['',[]] };
   const sync = () => { const t = $('cfType').value, [z, ds] = DEF[t]; $('cfZone').value = z; document.querySelectorAll('[data-cd]').forEach(c => c.checked = ds.includes(c.value)); $('cfStartL').textContent = t === 'villa' ? 'วันเช็คอิน *' : 'วันที่ *'; $('cfEndL').textContent = t === 'villa' ? 'วันเช็คเอาท์ *' : 'ถึงวันที่ (ถ้ามีหลายวัน)'; };
@@ -1266,11 +1337,14 @@ AFTER['a-office'] = () => {
 AFTER.hr = () => { if (PP().regs && S.regCount === undefined) api('regsPending').then(R => { S.regCount = R.regs.length; if (R.regs.length && S.screen === 'hr') render(); }).catch(() => {}); };
 
 // ====== mock backend (only when the file is opened locally or with ?mock) — for trying the screens ======
+const addDaysISO = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 function mockApi(action, p){
   const M = window.__m || (window.__m = { status:'new', me:{ id:'EMP022', name:'ธนกิจ ปิยพงศ์ผาติ', nick:'', dept:'ผู้บริหาร', position:'ผู้บริหาร', role:'owner', phone:'0661515636' },
     people:[{ id:'EMP001', name:'นายบุญมา กิ้งทอง', nick:'มา', dept:'ฝ่ายเกษตร', role:'employee' }, { id:'EMP011', name:'นางวิมล แก้วภักดี', nick:'มล', dept:'ฝ่ายเกษตร', role:'employee' }, { id:'EMP022', name:'ธนกิจ ปิยพงศ์ผาติ', nick:'กิจ', dept:'ผู้บริหาร', role:'owner' }],
     jobs:[{ id:'j1', task:'mow', zone:'U', plot:null, assignees:['EMP001','EMP022'], by_emp:'EMP022', due:bkkToday(), pri:'urgent', detail:'ตัดหญ้าริมน้ำ', status:'todo' }], logs:[], att:[],
-    events:[{ id:'e1', type:'trip', title:'ทัศนศึกษา โรงเรียนตัวอย่าง', start_date:bkkToday(), end_date:null, time_text:'09:00–15:00', zone:'G', pax:45, contact:'', detail:'', depts:['ฝ่ายบริการ'], by_name:'ธนกิจ', by_emp:'EMP022' }],
+    events:[{ id:'e2', type:'villa', title:'ผู้เข้าพัก Villa (ตัวอย่าง)', start_date:addDaysISO(bkkToday(), 3), end_date:addDaysISO(bkkToday(), 5), zone:'A', pax:4, depts:['ฝ่ายบริการ'], by_name:'ผู้บริหาร', by_emp:'EMP022' },
+      { id:'e3', type:'camp', title:'กลุ่มกางเต็นท์ (ตัวอย่าง)', start_date:addDaysISO(bkkToday(), 4), end_date:addDaysISO(bkkToday(), 5), zone:'E', pax:12, depts:['all'], by_name:'ผู้บริหาร', by_emp:'EMP022' },
+      { id:'e1', type:'trip', title:'ทัศนศึกษา โรงเรียนตัวอย่าง', start_date:bkkToday(), end_date:null, time_text:'09:00–15:00', zone:'G', pax:45, contact:'', detail:'', depts:['ฝ่ายบริการ'], by_name:'ธนกิจ', by_emp:'EMP022' }],
     regs:[{ id:'r1', line_name:'Boonma', line_picture:'', phone:'0812345678', nick:'มา', emp_id:null, created_at:new Date().toISOString() }] });
   const ok = x => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(x))), 80)), bad = m => new Promise((_, r) => setTimeout(() => r(new Error(m)), 80));
   switch (action){
@@ -1302,7 +1376,7 @@ function mockApi(action, p){
     case 'reqCancel': (M.reqs || []).find(r => r.id === p.id).status = 'cancelled'; return ok({ ok:true });
     case 'leaveBalance': return ok({ year:2026, types:{ sick:{ name:'ลาป่วย', quota:30 }, personal:{ name:'ลากิจ', quota:3 }, vacation:{ name:'ลาพักร้อน', quota:6 }, unpaid:{ name:'ลาไม่รับค่าจ้าง', quota:null } }, used:[{ sub:'sick', status:'approved', d:2 }] });
     case 'reqPending': return ok({ rows:[{ id:'q1', type:'leave', sub:'sick', date_from:bkkToday(), date_to:bkkToday(), days:1, reason:'ไม่สบาย', emp_id:'EMP001', name:'นายบุญมา กิ้งทอง', nick:'มา', dept:'ฝ่ายเกษตร', photo:null }] });
-    case 'reqDecide': case 'holidaySave': case 'zonesSave': return ok({ ok:true });
+    case 'reqDecide': case 'holidaySave': case 'zonesSave': case 'logout': return ok({ ok:true });
     case 'holidays': return ok({ rows:[{ d:'2026-12-05', name:'วันพ่อแห่งชาติ' }, { d:'2026-12-10', name:'วันรัฐธรรมนูญ' }] });
     case 'slipMine': case 'payMonth': { const sl = { month:'2026-11', emp:{ id:'EMP001', name:'นายบุญมา กิ้งทอง', dept:'ฝ่ายเกษตร', position:'พนักงานเกษตร', bank:'ธนาคารกสิกรไทย 165-2522544', pay_type:'monthly', daily_rate:0 }, days:24, otHours:4, unpaidDays:0, inc:{ salary:10560, ot:264, allowance:0, diligence:500, incentive:0, other:0, cash:0 }, gross:11324, ded:{ tax:0, sso:528, fine:10, guarantee:0, advance:0, refund:80, unpaid:0, otherDed:0 }, totalDed:618, net:10706, adj:{} };
       return action === 'slipMine' ? ok({ months:['2026-12','2026-11'], live:true, at:new Date().toISOString(), pending:[{ type:'ot', date_from:bkkToday(), hours:2 }], slip:Object.assign({}, sl, { month:'2026-12' }), company:{ name:'บริษัท กินดี มีทรัพย์ จำกัด', address:'664/5 ถนนพระราม 3 แขวงบางโพงพาง เขตยานนาวา กรุงเทพฯ 10120', taxId:'0105563163031', email:'Kindeemeesup@gmail.com', phone:'094-5916565' } }) : ok({ month:p.month, closed:false, slips:[sl] }); }
