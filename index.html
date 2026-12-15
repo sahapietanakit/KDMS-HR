@@ -535,6 +535,37 @@
   .calday{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 10px}.calday b{font-size:15px;color:var(--brand)}.calday span{font-size:12.5px;color:var(--muted)}
   .callegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
   .callegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  .bk-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .bk-kinds label{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-weight:600;font-size:13.5px;cursor:pointer;background:#fff;margin:0}
+  .bk-kinds label small{flex-basis:100%;font-weight:400;color:var(--muted);font-size:11.5px}
+  .bk-kinds label:has(input:checked){border-color:var(--brand);background:var(--brand-l)}
+  .bill-f.bk-none .bk-body{display:none}
+  .bill-f:not(.bk-tax) .bk-tax{display:none}.bill-f:not(.bk-cash) .bk-cash{display:none}
+  .bill-i{font-size:12.5px;background:#f6f8f6;border-radius:8px;padding:6px 8px;margin-top:6px;overflow-wrap:anywhere}
+  .bill-box{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px}
+  .lg-r{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff;font-size:13.5px}
+  .lg-r.done{opacity:.75}
+  .lg-h{display:flex;justify-content:space-between;gap:8px}
+  .lg-st{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+  .lg-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .lg-sum>div{display:flex;flex-direction:column}.lg-sum small{color:var(--muted);font-size:11.5px}.lg-sum b{font-size:18px}.lg-sum span{font-size:11px;color:var(--muted)}
+  .lg-sum .bad b{color:var(--err)}
+  .lg-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+  .lg-cards>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+  .lg-cards small{color:var(--muted);font-size:12px}.lg-cards b{font-size:20px}.lg-cards b.bad{color:var(--err)}.lg-cards span{font-size:11.5px;color:var(--muted)}
+  .lg-cards.mo b{color:var(--brand)}
+  .lg-list{max-height:520px;overflow:auto}
+  .lg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.lg-bar select{width:auto}
+  .lg-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.lg-acts input{flex:1;min-width:170px}
+  .small-btn.confirm{background:var(--err);color:#fff;border-color:var(--err)}
+  .lg-acc{border:1px solid #cfe3f7;border-radius:12px;padding:8px 10px 2px;margin-bottom:12px;background:#f8fbff}
+  .lg-acc.cash{border-color:#e2d9c4;background:#fdfbf6}.lg-acc.none{border-color:#f3c6c1;background:#fff8f7}
+  .lg-acc-h{font-weight:700;margin:2px 0 6px;font-size:13.5px}
+  .bk-up{border:1.5px dashed #9cc29a;background:#f5faf4;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .bk-up-h{font-weight:600;font-size:13.5px;margin-bottom:6px}
+  .bk-ocr{font-size:12.5px;margin-top:6px;border-radius:8px}.bk-ocr:empty{display:none}
+  .bk-ocr.busy{color:#1f3f7a}.bk-ocr.ok{color:#1f6b2a;background:#e5f4e4;padding:5px 8px}.bk-ocr.err{color:#8a5a00;background:#fff3d6;padding:5px 8px}
+  .in.ocr-filled,input.ocr-filled{background:#fffbe6;border-color:#e6c35c}
   .bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--brand-m)}
   .center{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px}
   .spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--brand-l);border-top-color:var(--brand);animation:sp 1s linear infinite}
@@ -639,8 +670,8 @@ async function api(action, p = {}){
 async function run(btn, fn){ if (btn) btn.disabled = true; try { return await fn(); } finally { if (btn) btn.disabled = false; } }
 
 // ====== photos (shrunk on the phone before upload) ======
-function readPhoto(file){
-  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; im.onerror = rej; im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); });
+function readPhoto(file, max = 1024, q = 0.72){
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', q)); }; im.onerror = rej; im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); });
 }
 const phList = k => S.photos[k] || (S.photos[k] = []);
 function phGrid(k){
@@ -668,7 +699,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612132236';
+const APP_VER = '202612151034';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -715,7 +746,7 @@ function regScreen(r){
 }
 
 // ====== shell: same 5-tab bar as the prototype ======
-const NAV_OF = s => ['home','jobs','jobnew','farm','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
+const NAV_OF = s => ['home','jobs','jobnew','farm','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
 function nav(){
   const items = [['home','🌾','งานฟาร์ม'],['hr','⏱️','ลงเวลา & HR'],['history','📄','คำขอ'],['notifs','🔔','แจ้งเตือน'],['profile','👤','โปรไฟล์']], cur = NAV_OF(S.screen);
   if (hasAdmin()) items.push(['admin', S.me.role === 'owner' ? '⚙️' : '🗂️', S.me.role === 'owner' ? 'ผู้บริหาร' : 'จัดการ']);
@@ -748,7 +779,7 @@ const evWhen = e => e.end_date ? `${thD(e.start_date)} – ${thD(e.end_date)}${e
 
 
 const monthTH = m => `${MTHL[+m.slice(5) - 1]} ${+m.slice(0, 4) + 543}`;
-const reqLabel = r => r.type === 'leave' ? `${LEAVE_TH[r.sub] || 'ลา'} ${fmt(r.days)} วัน · ${thD(r.date_from)}${r.date_to && r.date_to !== r.date_from ? ' – ' + thD(r.date_to) : ''}` : r.type === 'ot' ? `OT ${fmt(r.hours)} ชม. · ${thD(r.date_from)}` : `เบิกเงินสดย่อย ${fmt(r.amount)} บาท · ${thD(r.date_from)}`;
+const reqLabel = r => r.type === 'leave' ? `${LEAVE_TH[r.sub] || 'ลา'} ${fmt(r.days)} วัน · ${thD(r.date_from)}${r.date_to && r.date_to !== r.date_from ? ' – ' + thD(r.date_to) : ''}` : r.type === 'ot' ? `OT ${fmt(r.hours)} ชม. · ${thD(r.date_from)}` : `เบิกเงินสดย่อย ${fmt(r.amount)} บาท · ${thD(r.created_at || r.date_from)}`;
 const TD = ['','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'], TU = ['','สิบ','ร้อย','พัน','หมื่น','แสน'];
 function readGroup(g, higher){ let out = ''; const L = g.length; for (let i = 0; i < L; i++){ const n = +g[i], p = L - 1 - i; if (!n) continue; if (p === 1) out += n === 1 ? 'สิบ' : n === 2 ? 'ยี่สิบ' : TD[n] + 'สิบ'; else if (p === 0) out += (n === 1 && (higher || /[1-9]/.test(g.slice(0, L - 1)))) ? 'เอ็ด' : TD[n]; else out += TD[n] + TU[p]; } return out; }
 function readInt(str){ str = str.replace(/^0+/, ''); if (!str) return 'ศูนย์'; const gs = []; while (str.length > 6){ gs.unshift(str.slice(-6)); str = str.slice(0, -6); } gs.unshift(str); let out = ''; gs.forEach((g, i) => { out += readGroup(g, out !== ''); if (i < gs.length - 1) out += 'ล้าน'; }); return out; }
@@ -765,6 +796,150 @@ function slipHtml(s, co = {}, est){
     <div class="sd-cols"><div class="sd-panel"><div class="sd-ph">รายได้ <small>บาท</small></div>${rows(INC, s.inc)}<div class="sd-pf"><span>รวมรายได้</span><span class="v">${fmt(s.gross)}</span></div></div>
       <div class="sd-panel"><div class="sd-ph">รายการหัก <small>บาท</small></div>${rows(DED, s.ded)}<div class="sd-pf ded"><span>รวมรายการหัก</span><span class="v">${fmt(s.totalDed)}</span></div></div></div>
     <div class="sd-net"><div><span class="lbl">รายได้สุทธิ</span> <small style="display:inline">NET PAYMENT</small><div class="words">(${bahtText(s.net)})</div></div><div class="amt">${fmt(s.net)}<span>บาท</span></div></div></div>`;
+}
+
+
+// ====== เงินสดย่อย + บิล (โคลนจาก SHP HR) ======
+const PETTY_MAX = 5000;
+const BANKS = ['ทหารไทยธนชาต (ttb)','กสิกรไทย','กรุงเทพ','กรุงไทย','ไทยพาณิชย์','กรุงศรีอยุธยา','ออมสิน','ธ.ก.ส.','อาคารสงเคราะห์','ยูโอบี','ซีไอเอ็มบี ไทย','เกียรตินาคินภัทร','แลนด์ แอนด์ เฮ้าส์','อื่น ๆ'];
+const BANK_ALIAS = { ttb:0, tmb:0, kbank:1, 'กสิกร':1, 'ธนาคารกสิกร':1, bbl:2, 'กรุงเทพ':2, 'ธนาคารกรุงเทพ':2, ktb:3, 'กรุงไทย':3, 'ธนาคารกรุงไทย':3, scb:4, 'ไทยพาณิชย์':4, 'ธนาคารไทยพาณิชย์':4, bay:5, 'กรุงศรี':5, 'ธนาคารกรุงศรี':5, gsb:6, 'ออมสิน':6, 'ธนาคารออมสิน':6, baac:7, 'ธ.ก.ส':7, ghb:8, uob:9, cimb:10, kkp:11, lhb:12 };
+function parseBank(s){
+  s = String(s || '').trim(); if (!s) return { bank:'', no:'' };
+  const k = Object.keys(BANK_ALIAS).sort((a, b) => b.length - a.length).find(a => s.toLowerCase().startsWith(a.toLowerCase()));
+  return { bank: k !== undefined ? BANKS[BANK_ALIAS[k]] : '', no: (s.match(/[\d][\d\s-]{8,}\d/) || [''])[0].trim() };
+}
+function bankFields(p, L){
+  const d = parseBank(L && L.bank), v = (L && L.lastPayTo) || { bank:d.bank, no:d.no, name:S.me.name };
+  return `<div class="card" style="padding:12px 14px"><div class="sec-title" style="margin-bottom:8px">บัญชีที่รับโอนเงิน</div>
+    <div class="field"><label>ธนาคาร *</label><select class="in" id="${p}Bank"><option value="">— เลือกธนาคาร —</option>${BANKS.map(x => `<option${x === v.bank ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+    <div class="field"><label>เลขที่บัญชี *</label><input class="in" id="${p}Acct" inputmode="numeric" value="${esc(v.no)}" placeholder="เช่น 123-4-56789-0"></div>
+    <div class="field" style="margin-bottom:4px"><label>ชื่อบัญชี *</label><input class="in" id="${p}AcctName" value="${esc(v.name)}" placeholder="ชื่อ-นามสกุลตามหน้าสมุดบัญชี"></div>
+    <div class="hint">${L && L.lastPayTo ? 'ใช้บัญชีจากคำขอครั้งล่าสุด' : 'ดึงจากเลขบัญชีในทะเบียนพนักงาน'} · แก้ได้ถ้าต้องการโอนเข้าบัญชีอื่น</div></div>`;
+}
+function readBank(p, msgId){
+  const bank = $(p + 'Bank').value, no = $(p + 'Acct').value.trim(), name = $(p + 'AcctName').value.trim(), digits = no.replace(/\D/g, '');
+  if (!bank){ flash(msgId, 'กรุณาเลือกธนาคารที่รับโอน'); return null; }
+  if (digits.length < 10 || digits.length > 15){ flash(msgId, 'เลขที่บัญชีต้องมี 10–15 หลัก'); return null; }
+  if (!name){ flash(msgId, 'กรุณากรอกชื่อบัญชี'); return null; }
+  return { bank, no, name };
+}
+const payToTxt = t => t ? `โอนเข้า ${t.bank} ${t.no} (${t.name})` : '';
+const round2 = n => Math.round((+n || 0) * 100) / 100;
+const fmt2 = n => (+n || 0).toLocaleString('th-TH', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const sumBy = (L, f) => round2(L.reduce((a, x) => a + (+(typeof f === 'function' ? f(x) : x[f]) || 0), 0));
+const fmtId = v => { const d = String(v || '').replace(/\D/g, ''); return d.length === 13 ? `${d[0]}-${d.slice(1, 5)}-${d.slice(5, 10)}-${d.slice(10, 12)}-${d[12]}` : d; };
+const fmtIdIn = d => [d.slice(0, 1), d.slice(1, 5), d.slice(5, 10), d.slice(10, 12), d.slice(12, 13)].filter(Boolean).join('-');
+const dtS = t => { const d = new Date(new Date(t).getTime() + 7 * 36e5).toISOString(); return `${thD(d.slice(0, 10))} ${d.slice(11, 16)}`; };
+function stPill(status, isMoney){
+  const m = { pending:['wait','รออนุมัติ'], approved: isMoney ? ['ok','อนุมัติ · รอโอน / เข้าเงินเดือน'] : ['ok','อนุมัติ'], paid:['done','เข้าเงินเดือนแล้ว'], transferred:['done','โอนแล้ว'], rejected:['no','ไม่อนุมัติ'], cancelled:['no','ยกเลิกแล้ว'] }[status] || ['wait', status];
+  return `<span class="st ${m[0]}">${m[1]}</span>`;
+}
+const BILLST = { none:['no','ยังไม่ส่งบิล'], submitted:['wait','บิลรอผู้บริหารตรวจ'], verified:['done','บิลครบ · จบการเบิก'], rejected:['no','บิลถูกตีกลับ'] };
+const billSt = r => r.bill_status || 'none';
+const billPill = r => `<span class="st ${BILLST[billSt(r)][0]}">🧾 ${BILLST[billSt(r)][1]}</span>`;
+const billDone = r => ['paid','transferred'].includes(r.status) && billSt(r) === 'verified';
+function billFields(b){
+  const k = b.kind === 'tax' ? 'tax' : b.kind === 'cash' ? 'cash' : '';
+  const f = (id, l, v, ph, x) => `<div class="field"><label>${l}</label><input class="in" id="${id}" value="${esc(v ?? '')}" placeholder="${ph || ''}" ${x || ''}></div>`;
+  return `<div class="bill-f bk-${k || 'none'}">
+    <div class="bk-up"><div class="bk-up-h">📸 แนบรูปบิลก่อน ระบบจะอ่านและกรอกช่องให้อัตโนมัติ</div>
+      <input type="file" accept="image/*,.pdf" id="bkFile" style="font-size:12px">${b.file ? '<div class="hint">ไม่เลือกไฟล์ใหม่ = ใช้ไฟล์เดิม</div>' : ''}
+      <div class="bk-ocr" id="bkOcr"></div></div>
+    <div class="bk-kinds"><label><input type="radio" name="bkK" value="tax" data-billkind="1"${k === 'tax' ? ' checked' : ''}> ใบกำกับภาษี<small>มี VAT · เลขผู้เสียภาษีผู้ขาย</small></label>
+      <label><input type="radio" name="bkK" value="cash" data-billkind="1"${k === 'cash' ? ' checked' : ''}> ใบเสร็จเงินสด<small>ไม่มีใบกำกับภาษี</small></label></div>
+    <div class="bk-body">
+      <div class="two">${f('bkDate', 'วันที่ในบิล *', b.date || bkkToday(), '', `type="date" max="${bkkToday()}"`)}${f('bkTotal', 'ยอดรวมในบิล (บาท) *', b.total, '0.00', 'type="number" min="0" step="0.01" inputmode="decimal" data-billtotal="1"')}</div>
+      ${f('bkVendor', 'ชื่อร้าน / ผู้ขาย *', b.vendor, 'เช่น ร้านวัสดุการเกษตร')}
+      <div class="bk-tax">
+        <div class="two">${f('bkInv', 'เลขที่ใบกำกับภาษี *', b.invoiceNo, 'เช่น IV6912-0042')}${f('bkTaxId', 'เลขผู้เสียภาษีผู้ขาย (13 หลัก) *', b.vendorTaxId ? fmtIdIn(b.vendorTaxId) : '', '0-1055-xxxxx-xx-x', 'inputmode="numeric" maxlength="17"')}</div>
+        <div class="two">${f('bkBefore', 'มูลค่าก่อน VAT', b.beforeVat, 'คำนวณให้', 'type="number" min="0" step="0.01"')}${f('bkVat', 'VAT 7%', b.vat, 'คำนวณให้', 'type="number" min="0" step="0.01"')}</div>
+        ${f('bkBranch', 'สาขาผู้ขาย', b.branch, 'สำนักงานใหญ่ / 00001')}</div>
+      <div class="bk-cash">${f('bkRcpt', 'เลขที่ใบเสร็จ (ถ้ามี)', b.receiptNo, '')}</div>
+    </div></div>`;
+}
+// อ่านไฟล์บิล: รูปถ่ายย่อเหลือด้านยาว 1800 px · PDF ส่งทั้งไฟล์ (ไม่เกิน 6 MB)
+async function billFileData(f){
+  if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)) return readPhoto(f, 1800, 0.8);
+  if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){
+    if (f.size > 6e6) throw new Error('ไฟล์ PDF ต้องไม่เกิน 6 MB');
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^;]*;/, 'data:application/pdf;')); r.onerror = () => rej(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
+  }
+  throw new Error('ไฟล์บิลต้องเป็นรูปภาพหรือ PDF');
+}
+async function readBill(msg, old){
+  const v = id => ($(id) ? $(id).value.trim() : ''), kEl = document.querySelector('input[name="bkK"]:checked'), k = kEl && kEl.value;
+  if (!k) return flash(msg, 'กรุณาเลือกประเภทบิล: ใบกำกับภาษี หรือ ใบเสร็จเงินสด'), null;
+  const total = parseFloat(v('bkTotal')), f = $('bkFile') && $('bkFile').files[0];
+  if (!v('bkDate')) return flash(msg, 'กรุณาระบุวันที่ในบิล'), null;
+  if (!(total > 0)) return flash(msg, 'กรุณากรอกยอดรวมในบิล'), null;
+  if (!v('bkVendor')) return flash(msg, 'กรุณาระบุชื่อร้าน / ผู้ขาย'), null;
+  if (!f && !(old && old.file)) return flash(msg, 'กรุณาแนบรูปถ่ายหรือไฟล์บิล'), null;
+  if (f && f.size > 15 * 1024 * 1024) return flash(msg, 'ไฟล์บิลต้องไม่เกิน 15 MB'), null;
+  const b = { kind:k, date:v('bkDate'), total:round2(total), vendor:v('bkVendor') };
+  if (f){ try { b.fileData = await billFileData(f); b.fileName = f.name; } catch (err){ return flash(msg, err.message), null; } }
+  if (k === 'tax'){
+    const tid = v('bkTaxId').replace(/\D/g, '');
+    if (!v('bkInv')) return flash(msg, 'ใบกำกับภาษีต้องระบุเลขที่ใบกำกับภาษี'), null;
+    if (tid.length !== 13) return flash(msg, 'กรุณากรอกเลขผู้เสียภาษีของผู้ขายให้ครบ 13 หลัก'), null;
+    const vat = v('bkVat') === '' ? round2(total * 7 / 107) : round2(+v('bkVat')), bv = v('bkBefore') === '' ? round2(total - vat) : round2(+v('bkBefore'));
+    if (Math.abs(bv + vat - total) > 1) return flash(msg, `มูลค่าก่อน VAT + VAT (${fmt2(bv + vat)}) ไม่ตรงกับยอดรวม ${fmt2(total)}`), null;
+    Object.assign(b, { invoiceNo:v('bkInv'), vendorTaxId:tid, branch:v('bkBranch'), beforeVat:bv, vat });
+  } else Object.assign(b, { receiptNo:v('bkRcpt'), vat:0, beforeVat:round2(total) });
+  return b;
+}
+let ocrSeq = 0;
+async function billOcr(f){
+  const st = $('bkOcr'), seq = ++ocrSeq; if (!f || !st) return;
+  st.className = 'bk-ocr busy'; st.textContent = '🔍 กำลังอ่านบิล... ใช้เวลาไม่กี่วินาที';
+  try {
+    const url = /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name) ? await readPhoto(f, 1600, 0.8) : await billFileData(f);
+    const [head, data] = url.split(','), mime = head.slice(5, head.indexOf(';'));
+    const R = await api('billOcr', { image:data, mime });
+    if (seq !== ocrSeq || !$('bkOcr')) return;
+    const n = billFill(R.bill);
+    st.className = 'bk-ocr ok'; st.textContent = n ? `✨ อ่านบิลแล้ว กรอกให้ ${n} ช่อง (ช่องสีเหลือง) · ตรวจให้ถูกต้องก่อนส่ง` : 'อ่านบิลแล้วแต่ไม่พบข้อมูล · กรุณากรอกเอง';
+  } catch (err){ if (seq === ocrSeq && $('bkOcr')){ st.className = 'bk-ocr err'; st.textContent = '⚠️ ' + err.message + (/กรอกเอง/.test(err.message) ? '' : ' · กรอกเองได้ตามปกติ'); } }
+}
+function billFill(b){
+  let n = 0;
+  const set = (id, v) => { const el = $(id); if (!el || v == null || v === '') return; el.value = v; el.classList.add('ocr-filled'); n++; };
+  if (b.kind === 'tax' || b.kind === 'cash'){ const r = document.querySelector(`input[name="bkK"][value="${b.kind}"]`); if (r){ r.checked = true; const box = r.closest('.bill-f'); if (box){ box.classList.remove('bk-none', 'bk-tax', 'bk-cash'); box.classList.add('bk-' + b.kind); } n++; } }
+  set('bkDate', b.date); set('bkTotal', b.total != null ? (+b.total).toFixed(2) : ''); set('bkVendor', b.vendor);
+  if (b.kind === 'tax'){ set('bkInv', b.invoiceNo); set('bkTaxId', b.vendorTaxId ? fmtIdIn(b.vendorTaxId) : ''); set('bkBranch', b.branch);
+    set('bkBefore', b.beforeVat != null ? (+b.beforeVat).toFixed(2) : ''); set('bkVat', b.vat != null ? (+b.vat).toFixed(2) : ''); }
+  else set('bkRcpt', b.receiptNo || b.invoiceNo);
+  if ($('rqAmount') && !$('rqAmount').value && b.total) set('rqAmount', String(b.total));
+  return n;
+}
+function billInfo(b, full){
+  if (!b) return '';
+  const head = b.kind === 'tax' ? `ใบกำกับภาษี <b>${esc(b.invoiceNo || '')}</b>` : `ใบเสร็จเงินสด${b.receiptNo ? ' <b>' + esc(b.receiptNo) + '</b>' : ''}`;
+  return `<div class="bill-i">${head} · ${esc(b.vendor || '')} · ${thD(b.date)} · <b>${fmt2(b.total)}</b> บาท${b.kind === 'tax' && full ? `<div class="mut">เลขผู้เสียภาษี ${fmtId(b.vendorTaxId || '')}${b.branch ? ' · สาขา ' + esc(b.branch) : ''} · ก่อน VAT ${fmt2(b.beforeVat)} · VAT ${fmt2(b.vat)}</div>` : ''}
+    ${b.url ? `<a class="link" style="font-size:12px" href="${esc(b.url)}" target="_blank" rel="noopener">📎 ดูบิล${b.fileName ? ' (' + esc(b.fileName) + ')' : ''}</a>` : ''}</div>`;
+}
+function ledgerOf(rs){
+  const paid = rs.filter(r => ['paid','transferred'].includes(r.status));
+  return { rs, n:rs.length, req:sumBy(rs, 'amount'), paid:sumBy(paid, 'amount'), pending:sumBy(rs.filter(r => ['pending','approved'].includes(r.status)), 'amount'),
+    billed:sumBy(rs.filter(r => billSt(r) === 'verified'), r => r.bill.total), noBill:rs.filter(r => billSt(r) !== 'verified'), owe:sumBy(paid.filter(r => billSt(r) !== 'verified'), 'amount'),
+    wait:rs.filter(r => billSt(r) === 'submitted').length };
+}
+function ledgerRows(rs, me){
+  return rs.slice().sort((p, q) => q.created_at < p.created_at ? -1 : 1).map(r => `<div class="lg-r${billDone(r) ? ' done' : ''}">
+    <div class="lg-h"><b>💵 ${fmt2(r.amount)} บาท</b><span class="mut">${dtS(r.created_at)}</span></div>
+    <div>${esc(r.reason || '')}</div>
+    <div class="lg-st">${stPill(r.status, true)} ${billPill(r)}${r.pay_month ? ` <span class="mut">เข้าเงินเดือน${monthTH(r.pay_month)}</span>` : ''}</div>
+    ${r.pay_to ? `<div class="mut" style="font-size:12px;margin-top:3px">🏦 ${esc(payToTxt(r.pay_to))}</div>` : ''}
+    ${billInfo(r.bill, !me)}${!r.bill && r.oldPhoto ? `<div class="bill-i"><a class="link" href="${esc(r.oldPhoto)}" target="_blank" rel="noopener">📎 รูปใบเสร็จ (ระบบเดิม)</a></div>` : ''}
+    ${billSt(r) === 'rejected' && r.bill_note ? `<div class="warn" style="margin:6px 0 0">↩️ ผู้บริหารตีกลับ: ${esc(r.bill_note)}</div>` : ''}
+    ${me && ['none','rejected'].includes(billSt(r)) ? (S.billFor === r.id ? `<div class="bill-box">${billFields(r.bill || {})}<div class="msg" id="bkMsg"></div>
+        <div style="display:flex;gap:6px"><button class="btn btn-primary" style="flex:1" data-billsend="${r.id}">ส่งบิล</button><button class="btn btn-ghost" style="flex:0 0 auto;width:auto" data-billopen="">ยกเลิก</button></div></div>`
+      : `<button class="small-btn" style="margin-top:6px" data-billopen="${r.id}">🧾 ${billSt(r) === 'rejected' ? 'ส่งบิลใหม่' : 'ส่งบิล'}</button>`) : ''}
+  </div>`).join('');
+}
+function csvSave(lines, name){
+  const q = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const blob = new Blob(['﻿' + lines.map(l => l.map(q).join(',')).join('\r\n')], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
 // ====== farm form (same fields as the prototype) ======
@@ -913,7 +1088,7 @@ const V = {
     const recs = S.att || [], i = recs.find(r => r.kind === 'in'), o = recs.find(r => r.kind === 'out'), w = (S.settings || {}).work || {};
     const t = [['📍','ลงเวลา','checkin']];
     if ((PP().approve || 'none') !== 'none'){ if (S.reqCount === undefined) api('reqPending').then(R => { S.reqCount = R.rows.length; if (R.rows.length && S.screen === 'hr') render(); }).catch(() => {}); t.push(['✅','อนุมัติคำขอ','approvals', S.reqCount || 0]); }
-    t.push(['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💰','สลิปเงินเดือน','slip'],['🚗','ทำงานนอกสถานที่','offsite'],['💵','เบิกเงินสดย่อย','req-cash'],['🌴','สิทธิการลา','leavebal'],['📆','วันหยุด','holidays'],['📄','คำขอของฉัน','history']);
+    t.push(['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💰','สลิปเงินเดือน','slip'],['🚗','ทำงานนอกสถานที่','offsite'],['💵','เบิกเงินสดย่อย','req-cash'],['🧾','บิล / บัญชีเบิก','ledger'],['🌴','สิทธิการลา','leavebal'],['📆','วันหยุด','holidays'],['📄','คำขอของฉัน','history']);
     return helloHead() + `<div class="today"><div><small>เข้างาน</small><b>${i ? hm(i.at) : '--:--'}</b></div><div><small>ออกงาน</small><b>${o ? hm(o.at) : '--:--'}</b></div><button class="btn-sm" data-go="checkin" style="background:var(--brand);color:#fff">ลงเวลา</button></div>
       <div class="sec-title">ลงเวลา & งานบุคคล <span class="mut" style="font-weight:400">· เวลาทำงาน ${esc(w.start || '08:00')}–${esc(w.end || '17:00')}</span></div>
       <div class="tiles">${t.map(tileHtml).join('')}</div>`;
@@ -952,6 +1127,7 @@ const V = {
   async req(){
     const t = S.reqType || 'leave', title = { leave:'ขอลา', ot:'ขอ OT', cash:'เบิกเงินสดย่อย' }[t];
     let bal = '';
+    if (t === 'cash') S.ledgerMine = await api('ledgerMine');
     if (t === 'leave'){ const B = await api('leaveBalance'); S.leaveBal = B; bal = `<div class="card" style="padding:10px 14px">${Object.entries(B.types).map(([k, v]) => { const u = B.used.filter(x => x.sub === k).reduce((a, x) => a + x.d, 0); return `<div class="kv"><span>${v.name}</span><span>${v.quota == null ? `ใช้ไป ${fmt(u)} วัน` : `เหลือ <b>${fmt(Math.max(0, v.quota - u))}</b> / ${v.quota} วัน`}</span></div>`; }).join('')}</div>`; }
     const form = t === 'leave' ? `
         <div class="field"><label>ประเภทการลา</label><select class="in" id="rqSub"><option value="sick">ลาป่วย</option><option value="personal">ลากิจ</option><option value="vacation">ลาพักร้อน</option><option value="unpaid">ลาไม่รับค่าจ้าง</option></select></div>
@@ -964,22 +1140,26 @@ const V = {
         <div class="field"><label>งานที่ทำ *</label><input class="in" id="rqReason" maxlength="200" placeholder="เช่น เกี่ยวข้าวให้ทันก่อนฝนตก"></div>
         <div class="hint" style="margin:-6px 0 12px">ค่า OT 1.5 เท่าของค่าแรงต่อชั่วโมง จ่ายในงวดเดือนที่ทำ</div>`
       : `
-        <div class="two"><div class="field"><label>วันที่ซื้อ</label><input class="in" type="date" id="rqFrom" value="${bkkToday()}"></div><div class="field"><label>ยอดเงิน (บาท)</label><input class="in" type="number" id="rqAmount" min="1" max="5000" inputmode="decimal" placeholder="ไม่เกิน 5,000"></div></div>
-        <div class="field"><label>รายการที่ซื้อ *</label><input class="in" id="rqReason" maxlength="200" placeholder="เช่น ซื้อปุ๋ยคอก 10 กระสอบ"></div>
-        <div class="card"><label style="margin-bottom:8px">รูปใบเสร็จ *</label><div class="photo"><div class="pv" id="rqPv">🧾</div><label class="btn-sm">ถ่ายรูปใบเสร็จ<input type="file" accept="image/*" capture="environment" data-receipt hidden></label></div></div>
-        <div class="hint" style="margin:-6px 0 12px">อนุมัติแล้วได้คืนพร้อมเงินเดือนงวดนั้น</div>`;
+        <div class="field"><label>จำนวนเงิน (บาท)</label><input class="in" type="number" id="rqAmount" min="1" max="${PETTY_MAX}" step="0.01" inputmode="decimal"><div class="hint">เบิกได้ไม่เกิน ${fmt(PETTY_MAX)} บาทต่อครั้ง</div></div>
+        <div class="field"><label>วัตถุประสงค์</label><input class="in" id="rqReason" maxlength="200" placeholder="เช่น ค่าน้ำมันรถไถ / ซื้อปุ๋ยคอก"></div>
+        ${bankFields('pc', S.ledgerMine)}
+        <div class="sec-title" style="margin-top:14px">🧾 บิล / ใบเสร็จ</div>
+        <label class="chk pf-chk"><input type="checkbox" id="pcBillNow" data-billnow="1" checked> แนบบิลพร้อมคำขอนี้</label>
+        <div id="pcBillBox">${billFields({})}</div>
+        <div class="hint" id="pcBillLater" style="display:none;margin:-4px 0 12px">ต้องส่งบิลทุกครั้ง · เบิกล่วงหน้าได้ แล้วส่งบิลภายหลังที่เมนู "บิล / บัญชีเบิกของฉัน" — การเบิกจะจบเมื่อผู้บริหารตรวจบิลแล้ว</div>
+        <div class="hint" style="margin:0 0 12px">ผู้บริหารเป็นผู้อนุมัติ แล้วโอนเข้าบัญชี หรือรวมจ่ายกับเงินเดือน</div>`;
     return top(title, 'hr') + bal + `<div class="card box">${form}<div class="msg" id="rqMsg"></div><button class="btn btn-primary" id="rqSave">ส่งคำขอ</button></div>`;
   },
   async history(){
     const R = await api('reqMine');
-    const st = { pending:['รออนุมัติ','wait'], approved:['อนุมัติแล้ว','ok'], rejected:['ไม่อนุมัติ','no'], cancelled:['ยกเลิกแล้ว',''] };
-    return `<div class="topbar"><h2 style="padding-left:4px">คำขอของฉัน</h2></div>` + (R.rows.length ? `<div class="card" style="padding:2px 14px">${R.rows.map(r => `<div class="li"><div class="ic">${{ leave:'📝', ot:'⏱️', cash:'💵' }[r.type]}</div><div class="tx"><b>${reqLabel(r)}</b><div class="sub">${esc(r.reason)}${r.decided_name ? ` · ${r.status === 'approved' ? 'อนุมัติ' : 'ตัดสิน'}โดย ${esc(r.decided_name)}` : ''}${r.decide_note ? ' · ' + esc(r.decide_note) : ''}</div>${r.status === 'pending' ? `<button class="btn-sm" data-rqcancel="${r.id}" style="margin-top:6px;border-color:var(--line);color:var(--muted)">${S.rqc === r.id ? 'ยืนยันยกเลิก' : 'ยกเลิกคำขอ'}</button>` : ''}</div><span class="st ${st[r.status][1]}">${st[r.status][0]}</span></div>`).join('')}</div>`
-      : '<div class="empty">ยังไม่มีคำขอ</div>') + `<div class="tiles" style="margin-top:14px">${[['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💵','เบิกเงินสดย่อย','req-cash']].map(tileHtml).join('')}</div>`;
+    const st = { pending:['รออนุมัติ','wait'], approved:['อนุมัติแล้ว','ok'], rejected:['ไม่อนุมัติ','no'], cancelled:['ยกเลิกแล้ว',''], paid:['เข้าเงินเดือนแล้ว','done'], transferred:['โอนแล้ว','done'] };
+    return `<div class="topbar"><h2 style="padding-left:4px">คำขอของฉัน</h2></div>` + (R.rows.length ? `<div class="card" style="padding:2px 14px">${R.rows.map(r => `<div class="li"><div class="ic">${{ leave:'📝', ot:'⏱️', cash:'💵' }[r.type]}</div><div class="tx"><b>${reqLabel(r)}</b><div class="sub">${esc(r.reason)}${r.decided_name ? ` · ${r.status === 'approved' ? 'อนุมัติ' : 'ตัดสิน'}โดย ${esc(r.decided_name)}` : ''}${r.decide_note ? ' · ' + esc(r.decide_note) : ''}</div>${r.type === 'cash' && !['rejected','cancelled'].includes(r.status) ? `<div style="margin-top:4px">${billPill(r)} <button class="link" style="font-size:12px" data-go="ledger">${['none','rejected'].includes(billSt(r)) ? 'ส่งบิล ›' : 'ดูบัญชีเบิก ›'}</button></div>` : ''}${r.status === 'pending' ? `<button class="btn-sm" data-rqcancel="${r.id}" style="margin-top:6px;border-color:var(--line);color:var(--muted)">${S.rqc === r.id ? 'ยืนยันยกเลิก' : 'ยกเลิกคำขอ'}</button>` : ''}</div><span class="st ${st[r.status][1]}">${st[r.status][0]}</span></div>`).join('')}</div>`
+      : '<div class="empty">ยังไม่มีคำขอ</div>') + `<div class="tiles" style="margin-top:14px">${[['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💵','เบิกเงินสดย่อย','req-cash'],['🧾','บิล / บัญชีเบิก','ledger']].map(tileHtml).join('')}</div>`;
   },
   async approvals(){
     const R = await api('reqPending');
-    return top('อนุมัติคำขอ', S.prev === 'admin' ? 'admin' : 'hr') + `<div class="mut" style="margin:-8px 0 12px">อนุมัติได้: ${PP().approve === 'all' ? 'ทุกฝ่าย' : 'ฝ่ายตัวเอง'}</div>` + (R.rows.length ? R.rows.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.nick || r.name)}</b><span class="mut">${esc(r.dept)}</span></div>
-        <div style="margin-top:4px">${{ leave:'📝', ot:'⏱️', cash:'💵' }[r.type]} ${reqLabel(r)}</div><div class="mut">${esc(r.reason)}</div>${r.photo ? strip([r.photo]) : ''}
+    return top('อนุมัติคำขอ', S.prev === 'admin' ? 'admin' : 'hr') + `<div class="mut" style="margin:-8px 0 12px">อนุมัติได้: ${PP().approve === 'all' ? 'ทุกฝ่าย' : 'ฝ่ายตัวเอง'}${S.me.role === 'owner' ? ' · เบิกเงินสดย่อยอนุมัติโดยผู้บริหารเท่านั้น' : ''}</div>` + (R.rows.length ? R.rows.map(r => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(r.nick || r.name)}</b><span class="mut">${esc(r.dept)}</span></div>
+        <div style="margin-top:4px">${{ leave:'📝', ot:'⏱️', cash:'💵' }[r.type]} ${reqLabel(r)}</div><div class="mut">${esc(r.reason)}</div>${r.photo ? strip([r.photo]) : ''}${r.type === 'cash' ? `${r.pay_to ? `<div class="mut" style="font-size:12px">🏦 ${esc(payToTxt(r.pay_to))}</div>` : ''}${r.bill ? billInfo(r.bill, true) : '<div class="bill-i">🧾 ยังไม่แนบบิล (จะส่งภายหลัง)</div>'}` : ''}
         <div class="field" style="margin:10px 0 0"><input class="in" id="an-${r.id}" maxlength="200" placeholder="หมายเหตุ (ถ้ามี)"></div>
         <div class="jacts"><button class="btn-sm solid" data-dec="${r.id}:1">✅ อนุมัติ</button><button class="btn-sm" data-dec="${r.id}:0" style="border-color:var(--line);color:var(--muted)">ไม่อนุมัติ</button></div></div>`).join('') : '<div class="empty">ไม่มีคำขอรออนุมัติ 🎉</div>');
   },
@@ -1077,6 +1257,73 @@ const V = {
       <div class="mut" style="margin:6px 0 12px">กดชื่อเพื่อดูสลิปและใส่ OT/เบี้ยเลี้ยง, เบี้ยขยัน, INC, พิเศษอื่น, ปรับ, ค้ำประกัน, เบิกล่วงหน้า, คืนบริษัท</div>
       <div class="msg" id="pcMsg"></div>${R.closed ? (S.me.role === 'owner' ? `<button class="btn btn-ghost" id="payReopen">${S.reopen ? 'ยืนยันเปิดงวดใหม่ (สลิปเดิมจะถูกลบ)' : 'เปิดงวดเพื่อแก้ไข'}</button>` : '') : `<button class="btn btn-primary" id="payClose">${S.closeOk ? 'ยืนยันปิดงวด ' + monthTH(m) : '🔒 ปิดงวดและออกสลิป'}</button>`}`;
   },
+  async ledger(){
+    const R = await api('ledgerMine'); S.ledgerMine = R; S.ledgerRows = R.rows;
+    const L = ledgerOf(R.rows);
+    return top('บิล / บัญชีเบิกของฉัน', 'hr') + `
+      <div class="card lg-sum"><div><small>เบิกทั้งหมด</small><b>${fmt2(L.req)}</b><span>${L.n} ครั้ง</span></div><div><small>ได้รับเงินแล้ว</small><b>${fmt2(L.paid)}</b></div>
+        <div class="${L.owe ? 'bad' : ''}"><small>ค้างส่งบิล / รอตรวจ</small><b>${L.noBill.length}</b><span>${L.owe ? 'ได้เงินแล้ว ' + fmt2(L.owe) + ' บาท' : 'รายการ'}</span></div></div>
+      ${L.noBill.some(r => billSt(r) !== 'submitted') ? '<div class="warn">🧾 ต้องส่งบิลทุกรายการที่เบิก · การเบิกจะจบเมื่อผู้บริหารตรวจบิลแล้ว</div>' : ''}
+      <button class="btn btn-primary" data-go="req-cash">+ เบิกเงินสดย่อย</button>
+      <div class="sec-title" style="margin-top:16px">รายการเบิก</div>
+      ${L.rs.length ? ledgerRows(L.rs, true) : '<div class="empty">ยังไม่มีรายการเบิก</div>'}`;
+  },
+  async 'a-ledger'(){
+    const R = await api('ledgerAll'), all = R.rows; S.ledgerAll = R;
+    const people = [...new Map(all.map(r => [r.emp_id, { id:r.emp_id, name:r.name, nick:r.nick, dept:r.dept, seq:r.seq }])).values()].sort((p, q) => p.seq - q.seq);
+    const wait = all.filter(r => billSt(r) === 'submitted');
+    const payQ = all.filter(r => r.status === 'approved');
+    const months = [...new Set([bkkToday().slice(0, 7), ...all.map(r => (r.bill ? r.bill.date : String(r.created_at)).slice(0, 7))])].sort().reverse();
+    const mo = S.lgMonth === '' ? '' : (S.lgMonth && months.includes(S.lgMonth) ? S.lgMonth : bkkToday().slice(0, 7));
+    const ok = all.filter(r => r.bill && billSt(r) !== 'rejected' && (!mo || r.bill.date.slice(0, 7) === mo));
+    const byDate = (p, q) => p.bill.date < q.bill.date ? -1 : 1;
+    const tax = ok.filter(r => r.bill.kind === 'tax').sort(byDate), cash = ok.filter(r => r.bill.kind === 'cash').sort(byDate);
+    const nob = all.filter(r => !r.bill || billSt(r) === 'rejected');
+    const reqMo = all.filter(r => !mo || String(r.created_at).slice(0, 7) === mo || (r.bill && r.bill.date.slice(0, 7) === mo));
+    const paidMo = all.filter(r => ['paid','transferred'].includes(r.status) && (!mo || (r.status === 'paid' ? r.pay_month === mo : String(r.paid_at || '').slice(0, 7) === mo)));
+    const sel = S.lgEmp && people.find(e => e.id === S.lgEmp), L = sel && ledgerOf(all.filter(r => r.emp_id === sel.id));
+    const vst = r => billSt(r) === 'verified' ? '<span class="st done">ตรวจแล้ว</span>' : '<span class="st wait">รอตรวจ</span>';
+    const nm = r => esc(r.nick ? `${r.name} (${r.nick})` : r.name);
+    const act = R.canAct;
+    return top('บัญชีเบิกจ่าย', 'admin') + `<div class="mut" style="margin:-8px 0 12px">เงินสดย่อยต้องส่งบิลทุกครั้ง · ผู้บริหารตรวจบิลแล้วจึง "จบการเบิก" · แยกใบกำกับภาษีกับใบเสร็จเงินสดให้ฝ่ายบัญชี</div>
+      <div class="lg-cards"><div><small>บิลรอตรวจ</small><b>${wait.length}</b></div><div><small>รอจ่าย (อนุมัติแล้ว)</small><b>${payQ.length}</b><span>${fmt2(sumBy(payQ, 'amount'))} บาท</span></div>
+        <div><small>ยังไม่มีบิล / ตีกลับ</small><b class="${nob.length ? 'bad' : ''}">${nob.length}</b><span>${fmt2(sumBy(nob, 'amount'))} บาท</span></div>
+        <div><small>จ่ายแล้วแต่ค้างบิล</small><b class="${nob.some(r => ['paid','transferred'].includes(r.status)) ? 'bad' : ''}">${fmt2(sumBy(all.filter(r => ['paid','transferred'].includes(r.status) && billSt(r) !== 'verified'), 'amount'))}</b><span>บาท</span></div>
+        <div><small>จบการเบิกแล้ว</small><b>${all.filter(billDone).length}</b><span>รายการ</span></div></div>
+      <div class="sec-title">🧾 บิลรอตรวจ (${wait.length})</div>
+      ${wait.length ? wait.map(r => `<div class="pc"><div class="h"><b>💵 ${nm(r)} · ${fmt2(r.amount)} บาท</b><span class="mut">${esc(r.dept)} · เบิก ${dtS(r.created_at)}</span></div>
+        <div>${esc(r.reason || '')} ${stPill(r.status, true)}</div>${billInfo(r.bill, true)}
+        ${Math.abs(r.bill.total - r.amount) > 0.009 ? `<div class="warn" style="margin:6px 0">ยอดบิล ${fmt2(r.bill.total)} ไม่เท่ากับยอดเบิก ${fmt2(r.amount)} (ต่าง ${fmt2(round2(r.bill.total - r.amount))})</div>` : ''}
+        ${act ? `<div class="acts lg-acts"><button class="small-btn" data-lgok="${r.id}">✓ บิลถูกต้อง · จบการเบิก</button><input class="sm" id="lgN_${r.id}" placeholder="เหตุผลถ้าตีกลับ เช่น รูปไม่ชัด / ไม่มีเลขผู้เสียภาษี"><button class="small-btn no" data-lgno="${r.id}">↩️ ตีกลับ</button></div>` : ''}</div>`).join('') : '<div class="empty">ไม่มีบิลรอตรวจ</div>'}
+      <div class="sec-title" style="margin-top:16px">🏦 รอจ่ายเงิน (${payQ.length})</div>
+      ${payQ.length ? payQ.map(r => `<div class="pc"><div class="h"><b>💵 ${nm(r)} · ${fmt2(r.amount)} บาท</b><span class="mut">อนุมัติ ${r.decided_at ? dtS(r.decided_at) : ''}</span></div>
+        <div>${esc(r.reason || '')} ${billPill(r)}</div><div class="mut" style="font-size:12px">🏦 ${esc(payToTxt(r.pay_to) || 'ไม่ได้ระบุบัญชี')}</div>
+        ${act ? `<div class="acts lg-acts"><button class="small-btn" data-lgpay="${r.id}:transfer">🏦 โอนแล้ว</button><button class="small-btn sec" data-lgpay="${r.id}:payroll">💰 รวมจ่ายกับเงินเดือน${monthTH(R.payMonth)}</button></div>` : ''}</div>`).join('') : '<div class="empty">ไม่มีรายการรอจ่าย</div>'}
+      <div class="sec-title" style="margin-top:16px">👤 บัญชีเบิกรายบุคคล</div>
+      <div class="tblwrap"><table><thead><tr><th>พนักงาน</th><th class="num">ครั้ง</th><th class="num">ยอดเบิก</th><th class="num">จ่ายแล้ว</th><th class="num">บิลตรวจแล้ว</th><th class="num">ค้างบิล</th><th class="num">จ่ายแล้ว·ค้างบิล</th><th></th></tr></thead><tbody>
+        ${people.map(e => { const x = ledgerOf(all.filter(r => r.emp_id === e.id)); return `<tr class="${S.lgEmp === e.id ? 'sel' : ''}"><td>${esc(e.name)}<div class="mut">${esc(e.dept)}</div></td><td class="num">${x.n}</td><td class="num mono">${fmt2(x.req)}</td><td class="num mono">${fmt2(x.paid)}</td><td class="num mono">${fmt2(x.billed)}</td><td class="num">${x.noBill.length ? `<span class="st ${x.noBill.length > x.wait ? 'no' : 'wait'}">${x.noBill.length}</span>` : '0'}</td><td class="num mono${x.owe ? ' neg' : ''}">${fmt2(x.owe)}</td>
+          <td><button class="small-btn sec xs" data-lgemp="${S.lgEmp === e.id ? '' : e.id}">${S.lgEmp === e.id ? 'ปิด' : 'ดูรายการ'}</button></td></tr>`; }).join('') || '<tr><td colspan="8" class="mut">ยังไม่มีการเบิก</td></tr>'}
+        ${people.length ? `<tr class="totr"><td>รวม</td><td class="num">${all.length}</td><td class="num mono">${fmt2(sumBy(all, 'amount'))}</td><td class="num mono">${fmt2(sumBy(all.filter(r => ['paid','transferred'].includes(r.status)), 'amount'))}</td><td class="num mono">${fmt2(sumBy(all.filter(r => billSt(r) === 'verified'), r => r.bill.total))}</td><td class="num">${nob.length + wait.length}</td><td></td><td></td></tr>` : ''}</tbody></table></div>
+      ${sel ? `<div class="box"><div class="sec-title">รายการเบิกของ ${esc(sel.name)} · เบิก ${fmt2(L.req)} · จ่ายแล้ว ${fmt2(L.paid)} · ค้างบิล ${L.noBill.length} รายการ</div><div class="lg-list">${ledgerRows(L.rs, false)}</div></div>` : ''}
+      <div class="sec-title" style="margin-top:18px">📒 สรุปรายเดือน</div>
+      <div class="lg-bar"><select class="sm" id="lgMonth"><option value="">ทุกเดือน</option>${months.map(x => `<option value="${x}"${x === mo ? ' selected' : ''}>${monthTH(x)}</option>`).join('')}</select>
+        <button class="small-btn sec" id="lgCsv">📊 ส่งออก Excel (CSV)</button></div>
+      <div class="lg-cards mo"><div><small>ยื่นเบิก${mo ? 'เดือนนี้' : 'ทั้งหมด'}</small><b>${fmt2(sumBy(reqMo, 'amount'))}</b><span>${reqMo.length} รายการ</span></div>
+        <div><small>จ่ายแล้ว (โอน + เงินเดือน)</small><b>${fmt2(sumBy(paidMo, 'amount'))}</b><span>โอน ${fmt2(sumBy(paidMo.filter(r => r.status === 'transferred'), 'amount'))} · เงินเดือน ${fmt2(sumBy(paidMo.filter(r => r.status === 'paid'), 'amount'))}</span></div>
+        <div><small>ยอดตามบิล (ใบกำกับ + ใบเสร็จ)</small><b>${fmt2(sumBy(ok, r => r.bill.total))}</b><span>${ok.length} ใบ</span></div>
+        <div><small>ภาษีซื้อ (VAT) ขอคืนได้</small><b>${fmt2(sumBy(tax, r => r.bill.vat))}</b><span>จาก ${tax.length} ใบกำกับภาษี</span></div></div>
+      <div class="lg-acc"><div class="lg-acc-h">🧾 ใบกำกับภาษี (ขอคืน VAT ได้) · ${tax.length} ใบ</div>
+      <div class="tblwrap"><table><thead><tr><th>วันที่</th><th>เลขที่ใบกำกับภาษี</th><th>ผู้ขาย</th><th>เลขผู้เสียภาษี / สาขา</th><th class="num">ก่อน VAT</th><th class="num">VAT</th><th class="num">รวม</th><th>ผู้เบิก</th><th>สถานะ</th></tr></thead><tbody>
+        ${tax.map(r => `<tr><td class="mono">${thD(r.bill.date)}</td><td class="mono">${esc(r.bill.invoiceNo)} ${r.bill.url ? `<a class="link" href="${esc(r.bill.url)}" target="_blank" rel="noopener">📎</a>` : ''}</td><td>${esc(r.bill.vendor)}</td><td class="mono">${fmtId(r.bill.vendorTaxId || '')}<div class="mut">${esc(r.bill.branch || '')}</div></td><td class="num mono">${fmt2(r.bill.beforeVat)}</td><td class="num mono">${fmt2(r.bill.vat)}</td><td class="num mono">${fmt2(r.bill.total)}</td><td>${esc(r.name)}</td><td>${vst(r)}</td></tr>`).join('') || '<tr><td colspan="9" class="mut">ไม่มี</td></tr>'}
+        ${tax.length ? `<tr class="totr"><td></td><td>รวม</td><td></td><td></td><td class="num mono">${fmt2(sumBy(tax, r => r.bill.beforeVat))}</td><td class="num mono">${fmt2(sumBy(tax, r => r.bill.vat))}</td><td class="num mono">${fmt2(sumBy(tax, r => r.bill.total))}</td><td></td><td></td></tr>` : ''}</tbody></table></div></div>
+      <div class="lg-acc cash"><div class="lg-acc-h">💴 ใบเสร็จเงินสด (แยกไว้ · ไม่มีภาษีซื้อ) · ${cash.length} ใบ</div>
+      <div class="tblwrap"><table><thead><tr><th>วันที่</th><th>เลขที่ใบเสร็จ</th><th>ผู้ขาย</th><th class="num">ยอดเงิน</th><th>ผู้เบิก</th><th>วัตถุประสงค์</th><th>สถานะ</th></tr></thead><tbody>
+        ${cash.map(r => `<tr><td class="mono">${thD(r.bill.date)}</td><td class="mono">${esc(r.bill.receiptNo || '—')} ${r.bill.url ? `<a class="link" href="${esc(r.bill.url)}" target="_blank" rel="noopener">📎</a>` : ''}</td><td>${esc(r.bill.vendor)}</td><td class="num mono">${fmt2(r.bill.total)}</td><td>${esc(r.name)}</td><td>${esc(r.reason || '')}</td><td>${vst(r)}</td></tr>`).join('') || '<tr><td colspan="7" class="mut">ไม่มี</td></tr>'}
+        ${cash.length ? `<tr class="totr"><td></td><td>รวม</td><td></td><td class="num mono">${fmt2(sumBy(cash, r => r.bill.total))}</td><td></td><td></td><td></td></tr>` : ''}</tbody></table></div></div>
+      ${nob.length ? `<div class="lg-acc none"><div class="lg-acc-h">⚠️ เบิกแล้วแต่ยังไม่มีบิล / บิลถูกตีกลับ · ${nob.length} รายการ</div>
+        <div class="tblwrap"><table><thead><tr><th>วันที่เบิก</th><th>ผู้เบิก</th><th>วัตถุประสงค์</th><th class="num">ยอดเบิก</th><th>สถานะเงิน</th><th>บิล</th></tr></thead><tbody>
+        ${nob.map(r => `<tr><td class="mono">${dtS(r.created_at)}</td><td>${esc(r.name)}</td><td>${esc(r.reason || '')}</td><td class="num mono">${fmt2(r.amount)}</td><td>${stPill(r.status, true)}</td><td>${billPill(r)}${r.bill_note ? `<div class="mut">${esc(r.bill_note)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}`;
+  },
   // ----- managers / executives -----
   async admin(){
     const P = PP(), m = [], r = [], st = [];
@@ -1084,6 +1331,7 @@ const V = {
     if ((P.approve || 'none') !== 'none'){ try { S.reqCount = (await api('reqPending')).rows.length; } catch {} m.push(['✅','อนุมัติคำขอ','approvals',S.reqCount]); }
     if (P.emps || P.salary) m.push(['👥','ทะเบียนพนักงาน','a-emps']);
     if (P.payroll) m.push(['💰','เงินเดือน & สลิป','a-pay']);
+    if (S.me.role === 'owner' || P.payroll){ if (S.me.role === 'owner'){ try { const L = await api('ledgerAll'); S.lgCount = L.rows.filter(r => billSt(r) === 'submitted' || r.status === 'approved').length; } catch {} } m.push(['🧾','บัญชีเบิกจ่าย','a-ledger', S.lgCount]); }
     if (P.jobs !== 'none') m.push(['🗂️','จ่ายงาน & ติดตาม','a-jobs']);
     if (P.cal) m.push(['📅','ลงกิจกรรมปฏิทิน','calnew']);
     if (P.att !== 'none') r.push(['🕘','การลงเวลาวันนี้','a-att'],['🗓️','รายงานเข้า-ออกงานรายเดือน','a-attm']);
@@ -1223,6 +1471,52 @@ AFTER.checkin = () => {
 };
 
 AFTER.profile = () => { const b = $('logoutBtn'); if (b) b.onclick = () => { if (!S.logoutOk){ S.logoutOk = true; return render(); } run(b, async () => { try { await api('logout'); } catch {} setSess(''); S.logoutOk = false; try { if (liffReady && liff.isLoggedIn() && !liff.isInClient()) liff.logout(); } catch {} loginShell('<div class="msg show">ออกจากระบบแล้ว</div><button class="btn btn-primary" onclick="location.reload()">เข้าสู่ระบบอีกครั้ง</button>'); }); }; };
+
+AFTER.ledger = () => {
+  document.querySelectorAll('[data-billopen]').forEach(b => b.onclick = () => { S.billFor = b.dataset.billopen || null; render(); });
+  document.querySelectorAll('[data-billsend]').forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.billsend, r = (S.ledgerRows || []).find(x => x.id === id);
+    btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+    const b = await readBill('bkMsg', r && r.bill); if (!b){ btn.disabled = false; btn.textContent = 'ส่งบิล'; return; }
+    try { await api('billSubmit', { id, bill:b }); S.billFor = null; toast('ส่งบิลแล้ว · รอผู้บริหารตรวจ'); render(); }
+    catch (err){ btn.disabled = false; btn.textContent = 'ส่งบิล'; flash('bkMsg', err.message); }
+  });
+};
+AFTER['a-ledger'] = () => {
+  document.querySelectorAll('[data-lgemp]').forEach(b => b.onclick = () => { S.lgEmp = b.dataset.lgemp || null; render(); });
+  document.querySelectorAll('[data-lgok]').forEach(b => b.onclick = () => run(b, async () => { try { await api('billVerify', { id:b.dataset.lgok, ok:true }); toast('ตรวจบิลแล้ว'); render(); } catch (err){ toast(err.message); } }));
+  document.querySelectorAll('[data-lgno]').forEach(b => b.onclick = () => { const id = b.dataset.lgno, n = $('lgN_' + id), note = n ? n.value.trim() : '';
+    if (!note){ toast('กรุณาพิมพ์เหตุผลที่ตีกลับ'); if (n) n.focus(); return; }
+    run(b, async () => { try { await api('billVerify', { id, ok:false, note }); toast('ตีกลับบิลแล้ว · แจ้งพนักงานแล้ว'); render(); } catch (err){ toast(err.message); } }); });
+  document.querySelectorAll('[data-lgpay]').forEach(b => b.onclick = () => { const [id, how] = b.dataset.lgpay.split(':');
+    if (S.payOk !== b.dataset.lgpay){ S.payOk = b.dataset.lgpay; document.querySelectorAll('[data-lgpay]').forEach(x => x.classList.remove('confirm')); b.classList.add('confirm'); b.dataset.txt = b.dataset.txt || b.textContent; b.textContent = 'กดอีกครั้งเพื่อยืนยัน'; return; }
+    run(b, async () => { try { await api('pettyPay', { id, how, month:(S.ledgerAll || {}).payMonth }); S.payOk = null; toast(how === 'payroll' ? 'รวมจ่ายกับเงินเดือนแล้ว' : 'บันทึกว่าโอนแล้ว · แจ้งพนักงานแล้ว'); render(); } catch (err){ toast(err.message); } }); });
+  const m = $('lgMonth'); if (m) m.onchange = () => { S.lgMonth = m.value; render(); };
+  const c = $('lgCsv'); if (c) c.onclick = () => ledgerCsv();
+};
+function ledgerCsv(){
+  const all = (S.ledgerAll || {}).rows || [], mo = $('lgMonth') ? $('lgMonth').value : '';
+  const rows = all.filter(r => !mo || (r.bill ? r.bill.date.slice(0, 7) === mo : String(r.created_at).slice(0, 7) === mo));
+  const K = { tax:'ใบกำกับภาษี', cash:'ใบเสร็จเงินสด' }, ST = { pending:'รออนุมัติ', approved:'อนุมัติ รอจ่าย', transferred:'โอนแล้ว' };
+  const lines = [['ประเภทเอกสาร','วันที่ในบิล','เลขที่ใบกำกับภาษี','เลขที่ใบเสร็จ','ผู้ขาย','เลขผู้เสียภาษีผู้ขาย','สาขา','มูลค่าก่อน VAT','VAT','ยอดรวมบิล','รหัสพนักงาน','ผู้เบิก','ฝ่าย','วัตถุประสงค์','ยอดเบิก','วันที่เบิก','สถานะเงิน','สถานะบิล','หมายเหตุ','เลขที่คำขอ'],
+    ...rows.sort((p, q) => ((p.bill && p.bill.kind) || 'z').localeCompare((q.bill && q.bill.kind) || 'z') || ((p.bill && p.bill.date) || '').localeCompare((q.bill && q.bill.date) || '')).map(r => { const b = r.bill || {};
+      return [b.kind ? K[b.kind] : 'ไม่มีบิล', b.date || '', b.invoiceNo || '', b.receiptNo || '', b.vendor || '', b.vendorTaxId || '', b.branch || '', b.beforeVat != null ? (+b.beforeVat).toFixed(2) : '', b.vat != null ? (+b.vat).toFixed(2) : '', b.total != null ? (+b.total).toFixed(2) : '',
+        r.emp_id, r.name || '', r.dept || '', r.reason || '', (+r.amount).toFixed(2), String(r.created_at).slice(0, 10), r.status === 'paid' ? 'เข้าเงินเดือน ' + (r.pay_month || '') : ST[r.status] || r.status, BILLST[billSt(r)][1], r.bill_note || '', r.id]; })];
+  csvSave(lines, `ฟาร์ม-บัญชีเบิกจ่าย-${mo || 'ทั้งหมด'}.csv`); toast('ดาวน์โหลดไฟล์แล้ว · เปิดด้วย Excel ได้');
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.billkind){ const box = t.closest('.bill-f'); if (box){ box.classList.remove('bk-none', 'bk-tax', 'bk-cash'); box.classList.add('bk-' + t.value); } }
+  if (t.dataset && t.dataset.billnow){ $('pcBillBox').style.display = t.checked ? '' : 'none'; $('pcBillLater').style.display = t.checked ? 'none' : ''; }
+  if (t.id === 'bkFile' && t.files && t.files[0]) billOcr(t.files[0]);
+  if (t.classList && t.classList.contains('ocr-filled')) t.classList.remove('ocr-filled');
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.billtotal){ const tot = parseFloat(t.value), box = t.closest('.bill-f'); if (!box || !box.classList.contains('bk-tax') || !(tot > 0)) return;
+    const vat = round2(tot * 7 / 107); if ($('bkVat')) $('bkVat').value = vat.toFixed(2); if ($('bkBefore')) $('bkBefore').value = round2(tot - vat).toFixed(2); }
+  if (t.id === 'bkTaxId'){ const v = t.value.replace(/\D/g, '').slice(0, 13); t.value = fmtIdIn(v); }
+});
 AFTER.req = () => {
   const rc = document.querySelector('[data-receipt]');
   if (rc) rc.onchange = async () => { try { S.receipt = await readPhoto(rc.files[0]); const pv = $('rqPv'); pv.style.backgroundImage = `url('${S.receipt}')`; pv.style.borderStyle = 'solid'; pv.textContent = ''; } catch { toast('อ่านรูปไม่ได้'); } };
@@ -1231,8 +1525,15 @@ AFTER.req = () => {
     const p = { type:t, from:v('rqFrom'), reason:v('rqReason') };
     if (t === 'leave') Object.assign(p, { sub:v('rqSub'), to:v('rqTo'), half:$('rqHalf').checked });
     if (t === 'ot') p.hours = v('rqHours');
-    if (t === 'cash'){ p.amount = v('rqAmount'); if (!S.receipt) return flash('rqMsg', 'กรุณาถ่ายรูปใบเสร็จ'); p.photo = S.receipt; }
-    try { await api('reqCreate', p); S.receipt = null; toast('ส่งคำขอแล้ว รออนุมัติ'); go('history'); } catch (err){ flash('rqMsg', err.message); }
+    if (t === 'cash'){
+      p.amount = v('rqAmount'); p.from = bkkToday();
+      if (!(+p.amount > 0)) return flash('rqMsg', 'กรุณากรอกจำนวนเงิน');
+      if (+p.amount > PETTY_MAX) return flash('rqMsg', `เบิกได้ไม่เกิน ${fmt(PETTY_MAX)} บาทต่อครั้ง`);
+      if (!p.reason) return flash('rqMsg', 'กรุณาระบุวัตถุประสงค์');
+      p.payTo = readBank('pc', 'rqMsg'); if (!p.payTo) return;
+      if ($('pcBillNow') && $('pcBillNow').checked){ p.bill = await readBill('rqMsg'); if (!p.bill) return; }
+    }
+    try { await api('reqCreate', p); toast(t === 'cash' ? (p.bill ? 'ส่งคำขอพร้อมบิลแล้ว · รอผู้บริหารอนุมัติ' : 'ส่งคำขอแล้ว · อย่าลืมส่งบิล') : 'ส่งคำขอแล้ว รออนุมัติ'); go(t === 'cash' ? 'ledger' : 'history'); } catch (err){ flash('rqMsg', err.message); }
   });
 };
 AFTER.history = () => document.querySelectorAll('[data-rqcancel]').forEach(b => b.onclick = () => { if (S.rqc !== b.dataset.rqcancel){ S.rqc = b.dataset.rqcancel; return render(); } run(b, async () => { try { await api('reqCancel', { id:b.dataset.rqcancel }); S.rqc = null; toast('ยกเลิกคำขอแล้ว'); render(); } catch (err){ toast(err.message); } }); });
@@ -1337,6 +1638,17 @@ AFTER['a-office'] = () => {
 AFTER.hr = () => { if (PP().regs && S.regCount === undefined) api('regsPending').then(R => { S.regCount = R.regs.length; if (R.regs.length && S.screen === 'hr') render(); }).catch(() => {}); };
 
 // ====== mock backend (only when the file is opened locally or with ?mock) — for trying the screens ======
+function mockPetty(){
+  const t = bkkToday(), now = new Date().toISOString(), P = { bank:'กสิกรไทย', no:'165-2-52254-4', name:'นายบุญมา กิ้งทอง' };
+  const base = { type:'cash', date_from:t, created_at:now, decided_at:now, pay_to:P, bill_note:null, pay_month:null, paid_at:null, oldPhoto:null };
+  return [
+    Object.assign({}, base, { id:'p1', emp_id:'EMP001', name:'นายบุญมา กิ้งทอง', nick:'มา', dept:'ฝ่ายเกษตร', seq:1, amount:1070, reason:'ซื้อปุ๋ยคอก 10 กระสอบ', status:'approved', bill_status:'submitted',
+      bill:{ kind:'tax', date:t, vendor:'ร้านเกษตรรุ่งเรือง', vendorTaxId:'0105556123456', branch:'สำนักงานใหญ่', invoiceNo:'IV6912-0042', beforeVat:1000, vat:70, total:1070, url:null } }),
+    Object.assign({}, base, { id:'p2', emp_id:'EMP001', name:'นายบุญมา กิ้งทอง', nick:'มา', dept:'ฝ่ายเกษตร', seq:1, amount:450, reason:'ค่าน้ำมันรถไถ', status:'transferred', bill_status:'verified', paid_at:now,
+      bill:{ kind:'cash', date:t, vendor:'ปั๊มน้ำมันบ้านนา', receiptNo:'R-0912', beforeVat:450, vat:0, total:450, url:null } }),
+    Object.assign({}, base, { id:'p3', emp_id:'EMP022', name:'ธนกิจ ปิยพงศ์ผาติ', nick:'ลิ้ม', dept:'ผู้บริหาร', seq:22, amount:300, reason:'ซื้ออุปกรณ์ซ่อมรั้ว', status:'approved', bill_status:'none', bill:null }),
+  ];
+}
 const addDaysISO = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 function mockApi(action, p){
   const M = window.__m || (window.__m = { status:'new', me:{ id:'EMP022', name:'ธนกิจ ปิยพงศ์ผาติ', nick:'', dept:'ผู้บริหาร', position:'ผู้บริหาร', role:'owner', phone:'0661515636' },
@@ -1373,6 +1685,12 @@ function mockApi(action, p){
     case 'permsGet': return ok({ table:{ employee:{ jobs:'none', att:'none', approve:'none', payroll:false, cal:false, yield:false, regs:false, emps:false, salary:false, settings:false }, head:{ jobs:'dept', att:'dept', cal:true, yield:true, regs:false, emps:false, salary:false, settings:false }, hr:{ jobs:'all', att:'all', cal:true, yield:true, regs:true, emps:true, salary:true, settings:false } } });
     case 'reqCreate': (M.reqs = M.reqs || []).unshift(Object.assign({ id:'q' + Date.now(), status:'pending', date_from:p.from, date_to:p.to, days:p.half ? 0.5 : 1, hours:+p.hours, amount:+p.amount, created_at:new Date().toISOString() }, p)); return ok({ ok:true });
     case 'reqMine': return ok({ rows:M.reqs || [] });
+    case 'ledgerMine': return ok({ rows:(M.petty = M.petty || mockPetty()).filter(r => r.emp_id === 'EMP022'), lastPayTo:null, bank:'กสิกรไทย 165-2-52254-4', max:5000 });
+    case 'ledgerAll': return ok({ rows:(M.petty = M.petty || mockPetty()), canAct:true, payMonth:bkkToday().slice(0, 7) });
+    case 'billSubmit': { const r = M.petty.find(x => x.id === p.id); r.bill = Object.assign({}, p.bill, { url:null }); r.bill_status = 'submitted'; return ok({ ok:true }); }
+    case 'billVerify': { const r = M.petty.find(x => x.id === p.id); r.bill_status = p.ok ? 'verified' : 'rejected'; r.bill_note = p.note || null; return ok({ ok:true }); }
+    case 'pettyPay': { const r = M.petty.find(x => x.id === p.id); r.status = p.how === 'payroll' ? 'paid' : 'transferred'; r.pay_month = p.how === 'payroll' ? p.month : null; r.paid_at = new Date().toISOString(); return ok({ ok:true }); }
+    case 'billOcr': return Promise.reject(new Error('ยังไม่ได้ตั้งค่าคีย์อ่านบิลอัตโนมัติ · กรอกเองได้ตามปกติ'));
     case 'reqCancel': (M.reqs || []).find(r => r.id === p.id).status = 'cancelled'; return ok({ ok:true });
     case 'leaveBalance': return ok({ year:2026, types:{ sick:{ name:'ลาป่วย', quota:30 }, personal:{ name:'ลากิจ', quota:3 }, vacation:{ name:'ลาพักร้อน', quota:6 }, unpaid:{ name:'ลาไม่รับค่าจ้าง', quota:null } }, used:[{ sub:'sick', status:'approved', d:2 }] });
     case 'reqPending': return ok({ rows:[{ id:'q1', type:'leave', sub:'sick', date_from:bkkToday(), date_to:bkkToday(), days:1, reason:'ไม่สบาย', emp_id:'EMP001', name:'นายบุญมา กิ้งทอง', nick:'มา', dept:'ฝ่ายเกษตร', photo:null }] });
