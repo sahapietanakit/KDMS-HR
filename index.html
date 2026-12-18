@@ -542,6 +542,9 @@
   .zpd{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
   .zpd-h{display:flex;align-items:center;justify-content:space-between}.zpd-s{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12.5px;color:var(--muted)}.zpd-s b{color:var(--ink)}
   .lnk{border:none;background:none;color:var(--brand);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:4px 0}
+  .wcb{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:3px;padding:0 2px}.wcb i{font-style:normal;min-width:16px;height:16px;border-radius:8px;background:var(--c);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px;line-height:1}
+  .cd.lc.is-sel .wcb i{box-shadow:0 0 0 1.5px #fff}.wcl{font-size:9px;color:var(--err);font-weight:700;margin-top:2px}
+  .wcg{margin-bottom:10px}.wcg-h{margin:4px 2px 6px}.wcg .card{border-left:4px solid var(--c)}
   .ar-sum{display:flex;gap:6px;margin:4px 0 8px}.ar-sum span{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;color:var(--muted)}
   .ar-sum b{display:block;font-size:17px;color:var(--ink)}.ar-sum b.neg{color:var(--err)}
   .ar-list{padding:2px 10px}
@@ -694,13 +697,13 @@ async function lineLogin(){
   if (!liff.isLoggedIn()){ liff.login({ redirectUri:location.href }); return false; }
   return true;
 }
-async function api(action, p = {}){
+async function api(action, p = {}, fn = ''){
   if (MOCK) return mockApi(action, p);
   const sess = getSess();
   const body = sess ? { action, session:sess, p } : { action, idToken:liff.getIDToken(), p, remember:true };
-  const r = await fetch(CFG.API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+  const r = await fetch(fn ? CFG.API.replace(/hr-api$/, fn) : CFG.API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
   const j = await r.json().catch(() => ({ error:'เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ต' }));
-  if (r.status === 401 && sess){ setSess(''); if (await lineLogin()) return api(action, p); throw new Error('กำลังเข้าสู่ระบบด้วย LINE…'); }
+  if (r.status === 401 && sess){ setSess(''); if (await lineLogin()) return api(action, p, fn); throw new Error('กำลังเข้าสู่ระบบด้วย LINE…'); }
   if (r.status === 401){ setSess(''); liff.logout(); liff.login({ redirectUri:location.href }); }
   if (j.session) setSess(j.session);
   if (!r.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด');
@@ -738,7 +741,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612182218';
+const APP_VER = '202612182226';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -785,7 +788,7 @@ function regScreen(r){
 }
 
 // ====== shell: same 5-tab bar as the prototype ======
-const NAV_OF = s => ['home','jobs','jobnew','farm','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' || s === 'leavecal' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
+const NAV_OF = s => ['home','jobs','jobnew','farm','workcal','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' || s === 'leavecal' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
 function nav(){
   const items = [['home','🌾','งานฟาร์ม'],['hr','⏱️','ลงเวลา & HR'],['history','📄','คำขอ'],['notifs','🔔','แจ้งเตือน']], cur = NAV_OF(S.screen);
   if (hasAdmin()) items.push(['admin', S.me.role === 'owner' ? '⚙️' : '🗂️', S.me.role === 'owner' ? 'ผู้บริหาร' : 'จัดการ']);
@@ -1072,7 +1075,7 @@ const V = {
     const late = mine.filter(jobLate).length, evs = E.rows.filter(e => (e.end_date || e.start_date) >= bkkToday() && daysTo(e.start_date) <= 7);
     const last = {}; M.rows.forEach(r => { if (!last[r.zone] || r.last > last[r.zone]) last[r.zone] = r.last; });
     const mowDue = MOW_ZONES.filter(z => !last[z] || -daysTo(last[z]) > mowCycle()).length;
-    const t = [['📋','งานของฉัน','jobs',mine.length],['🌾','บันทึกงานฟาร์ม','farm'],['📅','ปฏิทินฟาร์ม','cal',evs.length],['✂️','สถานะตัดหญ้า','mowst',mowDue]];
+    const t = [['📋','งานของฉัน','jobs',mine.length],['🌾','บันทึกงานฟาร์ม','farm'],['📅','ปฏิทินฟาร์ม','cal',evs.length],['🗓️','ปฏิทินการทำงาน','workcal'],['✂️','สถานะตัดหญ้า','mowst',mowDue]];
     t.push(['🗺️','แผนที่ & พื้นที่ฟาร์ม','zones']);
     if (canAssign()) t.splice(1, 0, ['🗂️','จ่ายงาน','a-jobs']);
     if (PP().yield || canAssign()) t.push(['📋','รายงานประจำวัน','a-daily']);
@@ -1343,6 +1346,46 @@ const V = {
       <div class="mut" style="margin:6px 0 12px">กดชื่อเพื่อดูสลิปและใส่ OT/เบี้ยเลี้ยง, เบี้ยขยัน, INC, พิเศษอื่น, ปรับ, ค้ำประกัน, เบิกล่วงหน้า, คืนบริษัท</div>
       <div class="msg" id="pcMsg"></div>${R.closed ? (S.me.role === 'owner' ? `<button class="btn btn-ghost" id="payReopen">${S.reopen ? 'ยืนยันเปิดงวดใหม่ (สลิปเดิมจะถูกลบ)' : 'เปิดงวดเพื่อแก้ไข'}</button>` : '') : `<button class="btn btn-primary" id="payClose">${S.closeOk ? 'ยืนยันปิดงวด ' + monthTH(m) : '🔒 ปิดงวดและออกสลิป'}</button>`}`;
   },
+  async workcal(){
+    const t = bkkToday(), m = S.wcMonth || t.slice(0, 7), y = +m.slice(0, 4), mo = +m.slice(5);
+    const last = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+    const R = await api('workMonth', { month:m }, 'hr-cal'), P = Object.fromEntries(R.people.map(e => [e.id, e]));
+    const dOf = id => (P[id] || {}).dept || '', nm = id => { const e = P[id] || {}; return e.nick || e.name || id; };
+    // one item per farm log; assigned jobs not yet logged show as planned work on their due date
+    const logged = new Set(R.logs.map(l => l.job_id).filter(Boolean));
+    const items = R.logs.map(l => ({ k:'log', d:l.d, dept:dOf(l.by_emp), who:[l.by_emp], name:l.type === 'other' && l.task_text ? l.task_text : TK(l.type).n, ic:TK(l.type).ic, zone:l.zone, plot:l.plot, extra:[l.product ? PN(l.product) : '', l.qty ? `${fmt(l.qty)} ${l.unit}` : '', l.note || ''].filter(Boolean).join(' · '), st:l.job_id ? 'done' : 'log' }))
+      .concat(R.jobs.filter(j => !logged.has(j.id)).map(j => ({ k:'job', d:j.due, dept:dOf(j.assignees[0]), depts:[...new Set(j.assignees.map(dOf))], who:j.assignees, name:jname(j), ic:TK(j.task).ic, zone:j.zone, plot:j.plot, extra:j.detail || '', st:j.status, pri:j.pri })));
+    const allDepts = items.flatMap(i => i.depts || [i.dept]);
+    const vis = items.filter(i => !S.attDept || (i.depts || [i.dept]).includes(S.attDept));
+    const on = d => vis.filter(i => i.d === d);
+    const sel = S.wcDay && S.wcDay.startsWith(m) ? S.wcDay : (t.startsWith(m) ? t : `${m}-01`);
+    const pad = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), n = +last.slice(8), cells = [];
+    for (let k = 0; k < pad; k++) cells.push('<div class="cd is-empty"></div>');
+    for (let dd = 1; dd <= n; dd++){
+      const d = `${m}-${String(dd).padStart(2, '0')}`, X = on(d), dow = (pad + dd - 1) % 7, by = {};
+      X.forEach(i => { by[i.dept] = (by[i.dept] || 0) + 1; });
+      const late = X.some(i => i.k === 'job' && i.st !== 'done' && d < t);
+      cells.push(`<button class="cd lc${d === t ? ' is-today' : ''}${d === sel ? ' is-sel' : ''}${dow === 0 ? ' is-sun' : ''}${d < t ? ' is-past' : ''}" data-wcday="${d}" aria-label="${thDL(d)}${X.length ? ` งาน ${X.length} รายการ` : ''}"><span class="n">${dd}</span>
+        ${X.length ? `<span class="wcb">${Object.entries(by).slice(0, 4).map(([dp, c]) => `<i style="--c:${deptC(dp)}">${c}</i>`).join('')}</span>${late ? '<span class="wcl">ค้าง</span>' : ''}` : ''}</button>`);
+    }
+    const day = on(sel), ST = { log:['บันทึกงาน','ok'], done:['เสร็จแล้ว','ok'], todo:['รอทำ','wait'], doing:['กำลังทำ','wait'] };
+    const grp = {}; day.forEach(i => (grp[i.dept] = grp[i.dept] || []).push(i));
+    const overdue = i => i.k === 'job' && i.st !== 'done' && i.d < t;
+    return top('ปฏิทินการทำงาน', 'home') + `${deptBar(allDepts)}
+      <div class="calbox">
+        <div class="calhead"><button class="calnav" data-wcm="-1" aria-label="เดือนก่อน">‹</button><div><b>${MTHL[mo - 1]} ${y + 543}</b><small>${vis.length ? `${vis.length} รายการ${S.attDept ? ' · ' + esc(S.attDept) : ''}` : 'ยังไม่มีงานในเดือนนี้'}</small></div><button class="calnav" data-wcm="1" aria-label="เดือนถัดไป">›</button></div>
+        <div class="calgrid wk">${['อา','จ','อ','พ','พฤ','ศ','ส'].map((w, k) => `<div${k === 0 ? ' class="is-sun"' : ''}>${w}</div>`).join('')}</div>
+        <div class="calgrid">${cells.join('')}</div>
+        ${!t.startsWith(m) ? '<button class="calnav today-btn" data-wcm="0">กลับไปวันนี้</button>' : ''}
+        <div class="callegend">${['ผู้บริหาร', ...DEPTS].map(dp => `<span><i style="background:${deptC(dp)}"></i>${dp.replace('ฝ่าย', '')}</span>`).join('')}<span>ตัวเลข = จำนวนงาน</span></div>
+      </div>
+      <div class="calday"><b>${thDL(sel)}${sel === t ? ' · วันนี้' : ''}</b><span>${day.length ? `${day.length} รายการ` : ''}</span></div>
+      ${day.length ? Object.entries(grp).map(([dp, L]) => `<div class="wcg" style="--c:${deptC(dp)}"><div class="wcg-h"><span class="dtag" style="--c:${deptC(dp)}">${esc(dp || 'ไม่ระบุฝ่าย')}</span> <span class="mut">${L.length} รายการ</span></div>
+        <div class="card" style="padding:2px 14px">${L.map(i => `<div class="li"><div class="ic">${i.ic}</div><div class="tx"><b>${esc(i.name)}</b>${i.pri === 'urgent' && i.st !== 'done' ? ' <span class="st no">ด่วน</span>' : ''}
+          <div class="sub">📍 ${esc(ZN(i.zone))}${i.plot ? ' · ' + esc(i.plot) : ''}</div><div class="sub">👤 ${i.who.map(x => esc(nm(x))).join(', ')}${i.extra ? ' · ' + esc(i.extra) : ''}</div></div>
+          <span class="st ${overdue(i) ? 'no' : (ST[i.st] || ['', 'wait'])[1]}">${overdue(i) ? 'เลยกำหนด' : (ST[i.st] || [i.st])[0]}</span></div>`).join('')}</div></div>`).join('')
+      : `<div class="empty" style="padding:22px 10px">${new Date(sel + 'T00:00:00Z').getUTCDay() === 0 ? 'วันอาทิตย์ · ' : ''}ไม่มีงานในวันนี้</div>`}`;
+  },
   async leavecal(){
     const t = bkkToday(), m = S.lcMonth || t.slice(0, 7), y = +m.slice(0, 4), mo = +m.slice(5);
     const first = `${m}-01`, last = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
@@ -1612,6 +1655,11 @@ AFTER.checkin = () => {
 
 AFTER.profile = () => { const b = $('logoutBtn'); if (b) b.onclick = () => { if (!S.logoutOk){ S.logoutOk = true; return render(); } run(b, async () => { try { await api('logout'); } catch {} setSess(''); S.logoutOk = false; try { if (liffReady && liff.isLoggedIn() && !liff.isInClient()) liff.logout(); } catch {} loginShell('<div class="msg show">ออกจากระบบแล้ว</div><button class="btn btn-primary" onclick="location.reload()">เข้าสู่ระบบอีกครั้ง</button>'); }); }; };
 
+AFTER.workcal = () => {
+  bindDept();
+  document.querySelectorAll('[data-wcday]').forEach(b => b.onclick = () => { S.wcDay = b.dataset.wcday; render(); });
+  document.querySelectorAll('[data-wcm]').forEach(b => b.onclick = () => { const k = +b.dataset.wcm, t = bkkToday(); if (!k){ S.wcMonth = t.slice(0, 7); S.wcDay = t; } else { const [y, m] = (S.wcMonth || t.slice(0, 7)).split('-').map(Number); S.wcMonth = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); S.wcDay = null; } render(); });
+};
 AFTER.leavecal = () => {
   document.querySelectorAll('[data-lcday]').forEach(b => b.onclick = () => { S.lcDay = b.dataset.lcday; render(); });
   document.querySelectorAll('[data-lcm]').forEach(b => b.onclick = () => { const k = +b.dataset.lcm, t = bkkToday(); if (!k){ S.lcMonth = t.slice(0, 7); S.lcDay = t; } else { const [y, m] = (S.lcMonth || t.slice(0, 7)).split('-').map(Number); S.lcMonth = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); S.lcDay = null; } render(); });
@@ -1868,6 +1916,7 @@ function mockApi(action, p){
     case 'payAdjSave': case 'payClose': return ok({ ok:true, n:1 });
     case 'attMonth': return ok({ month:p.month, staff:M.people.filter(e => e.role !== 'owner'), leave:[{ emp_id:'EMP002', sub:'vacation', f:addDaysISO(bkkToday(), 1), t:addDaysISO(bkkToday(), 3), days:3 }, { emp_id:'EMP001', sub:'sick', f:bkkToday(), t:bkkToday(), days:1 }], holidays:[{ d:addDaysISO(bkkToday(), 10), name:'วันหยุดตัวอย่าง' }], rows:[{ emp_id:'EMP001', d:bkkToday(), kind:'in', at:new Date().toISOString(), mode:'onsite', distance_m:30 }] });
     case 'dailyReport': return ok({ date:p.date, logs:M.logs.map(l => Object.assign({ name:M.me.name, nick:'กิจ', created_at:new Date().toISOString() }, l)), jobs:M.jobs, came:3, people:M.people });
+    case 'workMonth': return ok({ month:p.month, people:M.people.map(e => Object.assign({ active:true }, e)), jobs:M.jobs.map(j => Object.assign({ status:'todo', due:bkkToday() }, j)), logs:[{ id:'l1', zone:'D', plot:'แปลงหญ้า 1, แปลงหญ้า 2', type:'mow', d:bkkToday(), by_emp:'EMP001', job_id:null }, { id:'l2', zone:'F', plot:null, type:'water', d:addDaysISO(bkkToday(), -2), by_emp:'EMP011', job_id:null }, { id:'l3', zone:'A', plot:null, type:'clean', d:bkkToday(), by_emp:'EMP022', job_id:null, note:'กวาดลานคาเฟ่' }] });
     case 'farmZone': return ok({ rows:M.logs.map(l => Object.assign({ name:M.me.name, nick:'กิจ' }, l)) });
     case 'yieldYear': return ok({ year:p.year, rows:[{ y:p.year, m:11, zone:'C', product:'rice', unit:'กก.', q:1650, n:1 }], rice:[] });
   }
