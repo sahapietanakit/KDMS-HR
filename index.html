@@ -551,6 +551,14 @@
   .pb-i{display:flex;width:100%;align-items:center;gap:8px;background:#fff;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-family:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}
   .pb-i span{flex:1}.pb-i b{background:#ef4444;color:#fff;border-radius:10px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}.pb-i i{font-style:normal;color:var(--muted);font-size:18px}
   .cd .lcn{margin-top:2px;min-width:18px;height:18px;border-radius:9px;background:var(--brand);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px;line-height:1}
+  .cd.lc{aspect-ratio:auto;min-height:64px;padding:4px 1px 3px;border-radius:9px}.cd.lc .n{width:24px;height:24px;font-size:13.5px}
+  .lcp{display:flex;flex-direction:column;gap:2px;width:100%;margin-top:2px;align-items:stretch}
+  .lcp i{font-style:normal;font-size:9.5px;line-height:1.35;background:var(--c);color:#fff;border-radius:4px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;border:1px solid var(--c)}
+  .lcp i.w{background:#fff;color:var(--c);border-style:dashed;font-weight:600}
+  .lcp b{font-size:9.5px;color:var(--muted);font-weight:600;line-height:1.2}
+  .cd.lc.is-sel{box-shadow:inset 0 0 0 2px var(--brand)}.cd.lc.is-sel .lcp b{color:#fff}
+  .callegend i.dash{background:#fff;border:1.5px dashed #888}
+  .dtag{display:inline-block;font-size:11px;padding:0 6px;border-radius:5px;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);font-weight:600}
   .cd .lcn.w{background:#E0A12B}.cd.is-sel .lcn{background:#fff;color:var(--brand)}.cd .lch{font-size:9.5px;color:#C0533A;margin-top:3px}
   .bk-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .bk-kinds label{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-weight:600;font-size:13.5px;cursor:pointer;background:#fff;margin:0}
@@ -639,6 +647,7 @@ const taskOpts = sel => GROUPS.map(([g, gn]) => `<optgroup label="${gn}">${TASKS
 const EVT = [['trip','ทัศนศึกษา / ดูงาน','🎒','#3D8A60'],['villa','ผู้เข้าพัก Villa','🏡','#B9853A'],['camp','ลานกางเต็นท์','⛺','#4F7CA8'],['event','จัดเลี้ยง / อีเวนต์คาเฟ่','🎉','#B0577A'],['train','ประชุม / อบรม','📚','#6B7A72'],['other','อื่น ๆ','📌','#8A6FB0']];
 const EV = k => EVT.find(e => e[0] === k) || EVT[5];
 const DEPTS = ['ฝ่ายบริการ','ฝ่ายสนับสนุน','ฝ่ายปศุสัตว์','ฝ่ายเกษตร'];
+const DEPT_C = { 'ฝ่ายบริการ':'#2F6FC4', 'ฝ่ายสนับสนุน':'#8456C2', 'ฝ่ายปศุสัตว์':'#C46A1F', 'ฝ่ายเกษตร':'#2E8545', 'ผู้บริหาร':'#4D5560' }, deptC = d => DEPT_C[d] || '#7A7F87';
 const ROLES = { employee:'พนักงาน', head:'หัวหน้าฝ่าย', hr:'ผู้จัดการ', owner:'ผู้บริหาร' };
 
 // ====== helpers ======
@@ -716,7 +725,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612182138';
+const APP_VER = '202612182141';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -1323,8 +1332,9 @@ const V = {
     for (let k = 0; k < pad; k++) cells.push('<div class="cd is-empty"></div>');
     for (let dd = 1; dd <= n; dd++){
       const d = `${m}-${String(dd).padStart(2, '0')}`, X = on(d), dow = (pad + dd - 1) % 7, w = X.filter(x => x.st === 'wait').length;
-      cells.push(`<button class="cd${d === t ? ' is-today' : ''}${d === sel ? ' is-sel' : ''}${dow === 0 || hol[d] ? ' is-sun' : ''}${d < t ? ' is-past' : ''}" data-lcday="${d}" aria-label="${thDL(d)}${X.length ? ` ลา ${X.length} คน` : ''}"><span class="n">${dd}</span>
-        ${X.length ? `<span class="lcn${w ? ' w' : ''}">${X.length}</span>` : hol[d] ? '<span class="lch">หยุด</span>' : ''}</button>`);
+      const shown = X.slice(0, 3), more = X.length - shown.length;
+      cells.push(`<button class="cd lc${d === t ? ' is-today' : ''}${d === sel ? ' is-sel' : ''}${dow === 0 || hol[d] ? ' is-sun' : ''}${d < t ? ' is-past' : ''}" data-lcday="${d}" aria-label="${thDL(d)}${X.length ? ` ลา ${X.length} คน` : ''}"><span class="n">${dd}</span>
+        ${X.length ? `<span class="lcp">${shown.map(x => { const p = who(x); return `<i class="${x.st === 'wait' ? 'w' : ''}" style="--c:${deptC(p.dept)}">${esc(p.nick || p.name.replace(/^(นาย|นางสาว|นาง|น\.ส\.)\s*/, '').split(' ')[0])}</i>`; }).join('')}${more ? `<b>+${more}</b>` : ''}</span>` : hol[d] ? '<span class="lch">หยุด</span>' : ''}</button>`);
     }
     const day = on(sel), monthPeople = new Set(L.map(l => l.emp)).size;
     return top('ปฏิทินคนลา', S.prev === 'admin' ? 'admin' : 'hr') + `
@@ -1333,11 +1343,11 @@ const V = {
         <div class="calgrid wk">${['อา','จ','อ','พ','พฤ','ศ','ส'].map((w, k) => `<div${k === 0 ? ' class="is-sun"' : ''}>${w}</div>`).join('')}</div>
         <div class="calgrid">${cells.join('')}</div>
         ${!t.startsWith(m) ? '<button class="calnav today-btn" data-lcm="0">กลับไปวันนี้</button>' : ''}
-        <div class="callegend"><span><i style="background:var(--brand)"></i>ลา (อนุมัติแล้ว) · ตัวเลข = จำนวนคน</span><span><i style="background:#E0A12B"></i>มีคำขอรออนุมัติ</span></div>
+        <div class="callegend">${['ผู้บริหาร', ...DEPTS].map(dp => `<span><i style="background:${deptC(dp)}"></i>${dp.replace('ฝ่าย', '')}</span>`).join('')}<span><i class="dash"></i>กรอบประ = รออนุมัติ</span></div>
       </div>
       <div class="calday"><b>${thDL(sel)}${sel === t ? ' · วันนี้' : ''}</b><span>${hol[sel] ? '🎌 ' + esc(hol[sel]) : day.length ? `ลา ${day.length} คน` : ''}</span></div>
       ${day.length ? `<div class="card" style="padding:2px 14px">${day.map(l => { const p = who(l); return `<div class="li"${l.st === 'wait' ? ' data-go="approvals" style="cursor:pointer"' : ''}><div class="ic">${{ sick:'🤒', personal:'📝', vacation:'🌴', unpaid:'⏸️' }[l.sub] || '📝'}</div>
-        <div class="tx"><b>${esc(p.name)}${p.nick ? ` (${esc(p.nick)})` : ''}</b><div class="sub">${esc(p.dept)} · ${LEAVE_TH[l.sub] || 'ลา'} ${fmt(l.days)} วัน · ${thD(l.f)}${l.t !== l.f ? ' – ' + thD(l.t) : ''}${l.reason ? ' · ' + esc(l.reason) : ''}</div></div>
+        <div class="tx"><b>${esc(p.name)}${p.nick ? ` (${esc(p.nick)})` : ''}</b><div class="sub"><span class="dtag" style="--c:${deptC(p.dept)}">${esc(p.dept || '-')}</span> ${LEAVE_TH[l.sub] || 'ลา'} ${fmt(l.days)} วัน · ${thD(l.f)}${l.t !== l.f ? ' – ' + thD(l.t) : ''}${l.reason ? ' · ' + esc(l.reason) : ''}</div></div>
         <span class="st ${l.st}">${l.st === 'wait' ? 'รออนุมัติ ›' : 'อนุมัติแล้ว'}</span></div>`; }).join('')}</div>` : `<div class="empty" style="padding:22px 10px">${new Date(sel + 'T00:00:00Z').getUTCDay() === 0 ? 'วันอาทิตย์' : hol[sel] ? 'วันหยุดบริษัท' : 'ไม่มีคนลาในวันนี้ · มาทำงานครบ'}</div>`}`;
   },
   async ledger(){
