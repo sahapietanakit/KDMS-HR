@@ -535,6 +535,17 @@
   .calday{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 10px}.calday b{font-size:15px;color:var(--brand)}.calday span{font-size:12.5px;color:var(--muted)}
   .callegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
   .callegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  .ar-sum{display:flex;gap:6px;margin:4px 0 8px}.ar-sum span{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;color:var(--muted)}
+  .ar-sum b{display:block;font-size:17px;color:var(--ink)}.ar-sum b.neg{color:var(--err)}
+  .ar-list{padding:2px 10px}
+  .ar{display:grid;grid-template-columns:40px 1fr auto;grid-template-areas:"ph who t" "ph loc loc";column-gap:10px;row-gap:1px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+  .ar:last-child{border-bottom:none}
+  .ar-ph{grid-area:ph;width:40px;height:40px;border-radius:10px;overflow:hidden;background:var(--bg);display:grid;place-items:center;font-size:18px;align-self:start}.ar-ph img{width:100%;height:100%;object-fit:cover}
+  .ar-who{grid-area:who;min-width:0}.ar-who b{font-size:14px}.ar-who small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ar-t{grid-area:t;display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;font-variant-numeric:tabular-nums;line-height:1.35}
+  .ar-t .t-in{color:var(--brand);font-weight:600}.ar-t .t-in.late{color:var(--err)}.ar-t .t-out{color:var(--muted)}
+  .ar-loc{grid-area:loc;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:var(--muted)}.ar-loc a{color:var(--brand)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}.chipb{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 11px;font-family:inherit;font-size:13px;color:var(--ink);cursor:pointer}
   .pendbar{background:#fff7e6;border:1.5px solid #f0c36d;border-radius:16px;padding:10px 12px 6px;margin:0 0 14px}
   .pendbar .pb-h{font-weight:700;color:#8a5a00;margin-bottom:6px;font-size:14.5px}
   .pb-i{display:flex;width:100%;align-items:center;gap:8px;background:#fff;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-family:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}
@@ -705,7 +716,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612181956';
+const APP_VER = '202612182138';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -754,8 +765,9 @@ function regScreen(r){
 // ====== shell: same 5-tab bar as the prototype ======
 const NAV_OF = s => ['home','jobs','jobnew','farm','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' || s === 'leavecal' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
 function nav(){
-  const items = [['home','🌾','งานฟาร์ม'],['hr','⏱️','ลงเวลา & HR'],['history','📄','คำขอ'],['notifs','🔔','แจ้งเตือน'],['profile','👤','โปรไฟล์']], cur = NAV_OF(S.screen);
+  const items = [['home','🌾','งานฟาร์ม'],['hr','⏱️','ลงเวลา & HR'],['history','📄','คำขอ'],['notifs','🔔','แจ้งเตือน']], cur = NAV_OF(S.screen);
   if (hasAdmin()) items.push(['admin', S.me.role === 'owner' ? '⚙️' : '🗂️', S.me.role === 'owner' ? 'ผู้บริหาร' : 'จัดการ']);
+  items.push(['profile','👤','โปรไฟล์']);
   $('nav').className = 'nav show'; $('nav').style.gridTemplateColumns = `repeat(${items.length},1fr)`;
   $('nav').innerHTML = items.map(([k, i, l]) => `<button class="${cur === k ? 'on' : ''}" data-go="${k}"><span class="i">${i}</span>${l}${k === 'notifs' && S.unread ? `<span class="dot">${S.unread}</span>` : ''}${k === 'admin' && pendTotal() ? `<span class="dot">${pendTotal()}</span>` : ''}</button>`).join('');
 }
@@ -1405,7 +1417,7 @@ const V = {
     if (S.me.role === 'owner' || P.payroll){ if (S.me.role === 'owner'){ try { const L = await api('ledgerAll'); S.lgCount = L.rows.filter(r => billSt(r) === 'submitted' || r.status === 'approved').length; } catch {} } m.push(['🧾','บัญชีเบิกจ่าย','a-ledger', S.lgCount]); }
     if (P.jobs !== 'none') m.push(['🗂️','จ่ายงาน & ติดตาม','a-jobs']);
     if (P.cal) m.push(['📅','ลงกิจกรรมปฏิทิน','calnew']);
-    if (P.att !== 'none') r.push(['🗓️','ปฏิทินคนลา','leavecal'],['🕘','การลงเวลาวันนี้','a-att'],['🗓️','รายงานเข้า-ออกงานรายเดือน','a-attm']);
+    if (P.att !== 'none') r.push(['🗓️','ปฏิทินคนลา','leavecal'],['🕘','การลงเวลารายวัน','a-att'],['🗓️','รายงานเข้า-ออกงานรายเดือน','a-attm']);
     if (P.yield || P.jobs !== 'none') r.push(['📋','รายงานงานฟาร์มรายวัน','a-daily']);
     if (P.yield) r.push(['📊','ผลผลิตฟาร์ม','a-yield']);
     if (P.settings) st.push(['⚙️','ตั้งค่าระบบ','a-settings'],['🗺️','พื้นที่ฟาร์ม','a-zones'],['📌','จุดฟาร์ม (GPS)','a-office'],['📆','วันหยุดบริษัท','holidays'],['🔐','สิทธิ์การใช้งาน','a-perms']);
@@ -1469,13 +1481,30 @@ const V = {
       <div class="jacts"><button class="btn-sm solid" data-reg="${r.id}:1">✅ อนุมัติ</button><button class="btn-sm" data-reg="${r.id}:0" style="border-color:var(--line);color:var(--muted)">ไม่อนุมัติ</button></div></div>`).join('') : '<div class="empty">ไม่มีคำขอรออนุมัติ</div>');
   },
   async 'a-att'(){
-    const d = S.attDate || bkkToday(), R = await api('attDay', { date:d }), by = {};
+    const d = S.attDate || bkkToday(), R = await api('attDay', { date:d }), by = {}, w = (S.settings || {}).work || {};
     R.rows.forEach(r => (by[r.emp_id] = by[r.emp_id] || []).push(r));
-    const came = R.staff.filter(e => by[e.id]), miss = R.staff.filter(e => !by[e.id]);
-    return top('การลงเวลาวันนี้', 'admin') + `<div class="field"><input class="in" type="date" id="attDate" value="${d}" max="${bkkToday()}"></div>
-      <div class="today" style="grid-template-columns:repeat(3,1fr);margin:0 0 16px"><div><small>มาทำงาน</small><b>${came.length}</b></div><div><small>ยังไม่ลงเวลา</small><b${miss.length ? ' class="neg"' : ''}>${miss.length}</b></div><div><small>ทั้งหมด</small><b>${R.staff.length}</b></div></div>
-      ${came.map(e => `<div class="card"><b>${esc(e.nick || e.name)}</b> <span class="mut">${esc(e.name)} · ${esc(e.dept)}</span>${by[e.id].map(r => `<div class="li"><div class="ic">${r.kind === 'in' ? '🟢' : '🔴'}</div><div class="tx"><b>${r.kind === 'in' ? 'เข้างาน' : 'ออกงาน'} ${hm(r.at)}</b><div class="sub">${r.mode === 'offsite' ? 'นอกสถานที่ · ' + esc(r.place || '') : 'ในสถานที่'}${r.distance_m != null ? ` · ${fmt(r.distance_m)} ม.` : ''}</div>${r.photo ? strip([r.photo]) : ''}</div></div>`).join('')}</div>`).join('')}
-      ${miss.length ? `<div class="sec-title">ยังไม่ลงเวลา</div><div class="card">${miss.map(e => esc(e.nick || e.name)).join(' · ')}</div>` : ''}`;
+    const lim = (() => { const [h, mi] = (w.start || '08:00').split(':').map(Number); return h * 60 + mi + (+w.graceMin || 15); })();
+    const bkkMin = t => { const x = new Date(Date.parse(t) + 7 * 3600e3); return x.getUTCHours() * 60 + x.getUTCMinutes(); };
+    const ids = [...new Set([...R.staff.map(e => e.id), ...Object.keys(by)])];
+    const info = Object.fromEntries(R.staff.map(e => [e.id, e]));
+    R.rows.forEach(r => { if (!info[r.emp_id]) info[r.emp_id] = { id:r.emp_id, name:r.name, nick:r.nick, dept:r.dept }; });
+    const came = ids.filter(id => by[id]).sort((a, b) => (by[a].find(r => r.kind === 'in') || by[a][0]).at < (by[b].find(r => r.kind === 'in') || by[b][0]).at ? -1 : 1);
+    const miss = R.staff.filter(e => !by[e.id]);
+    const loc = r => r ? (r.mode === 'offsite' ? `🚗 ${esc(r.place || 'นอกสถานที่')}` : `📍 ฟาร์ม${r.distance_m != null ? ` ${fmt(r.distance_m)} ม.` : ''}`) : '';
+    const late = ids => ids.filter(id => { const i = by[id].find(r => r.kind === 'in'); return i && bkkMin(i.at) > lim; }).length;
+    const row = id => { const e = info[id], rs = by[id], i = rs.find(r => r.kind === 'in'), o = rs.find(r => r.kind === 'out'), isLate = i && bkkMin(i.at) > lim;
+      return `<div class="ar" data-attp="${id}" data-q="${esc(((e.nick || '') + ' ' + (e.name || '') + ' ' + (e.dept || '')).toLowerCase())}">
+        ${(i || o) && (i || o).photo ? `<a class="ar-ph" href="${esc((i || o).photo)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><img src="${esc((i || o).photo)}" alt="" loading="lazy"></a>` : '<div class="ar-ph none">👤</div>'}
+        <div class="ar-who"><b>${esc(e.nick || e.name)}</b><small>${esc(e.nick ? e.name : '')}${e.dept ? ' · ' + esc(e.dept) : ''}</small></div>
+        <div class="ar-t"><span class="t-in${isLate ? ' late' : ''}">▶ ${i ? hm(i.at) : '—'}${isLate ? ' สาย' : ''}</span><span class="t-out">■ ${o ? hm(o.at) : '—'}</span></div>
+        <div class="ar-loc">${i ? `<span>เข้า ${loc(i)}</span>` : ''}${o ? `<span>ออก ${loc(o)}</span>` : ''}${o && o.photo && i && i.photo ? `<a href="${esc(o.photo)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📷 รูปออก</a>` : ''}</div>
+      </div>`; };
+    return top('การลงเวลารายวัน', 'admin') + `
+      <div class="lg-bar"><input class="sm" type="date" id="attDate" value="${d}" max="${bkkToday()}" style="flex:1"><input class="sm" id="attQ" placeholder="🔍 ค้นหาชื่อ / ฝ่าย" style="flex:1.3"></div>
+      <div class="ar-sum"><span>มา <b>${came.length}</b></span><span>สาย <b class="${late(came) ? 'neg' : ''}">${late(came)}</b></span><span>ยังไม่ลงเวลา <b class="${miss.length ? 'neg' : ''}">${miss.length}</b></span><span>ทั้งหมด <b>${R.staff.length}</b></span></div>
+      <div class="mut" style="font-size:12px;margin:0 2px 6px">${thDL(d)} · เข้างานก่อน ${esc(w.start || '08:00')} น. (ผ่อนผัน ${+w.graceMin || 15} นาที) · กดชื่อเพื่อดูรายเดือนของคนนั้น</div>
+      ${came.length ? `<div class="card ar-list">${came.map(row).join('')}</div>` : '<div class="empty">ยังไม่มีคนลงเวลา</div>'}
+      ${miss.length ? `<div class="sec-title" style="margin-top:14px">ยังไม่ลงเวลา (${miss.length})</div><div class="chips">${miss.map(e => `<button class="chipb" data-attp="${e.id}" data-q="${esc(((e.nick || '') + ' ' + e.name + ' ' + e.dept).toLowerCase())}">${esc(e.nick || e.name)}</button>`).join('')}</div>` : ''}`;
   },
   async 'a-yield'(){
     const y = S.yYear || +bkkToday().slice(0, 4), R = await api('yieldYear', { year:y }), tot = {};
@@ -1685,7 +1714,11 @@ AFTER['a-regs'] = () => document.querySelectorAll('[data-reg]').forEach(b => b.o
   if (ok === '1' && !empId) return toast('กรุณาเลือกชื่อพนักงานก่อนอนุมัติ');
   try { await api('regDecide', { id, approve:ok === '1', empId }); toast(ok === '1' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติแล้ว'); render(); } catch (err){ toast(err.message); }
 }));
-AFTER['a-att'] = () => { $('attDate').onchange = () => { S.attDate = $('attDate').value; render(); }; };
+AFTER['a-att'] = () => {
+  $('attDate').onchange = () => { S.attDate = $('attDate').value; render(); };
+  $('attQ').oninput = () => { const q = $('attQ').value.trim().toLowerCase(); document.querySelectorAll('[data-q]').forEach(el => { el.style.display = !q || el.dataset.q.includes(q) ? '' : 'none'; }); };
+  document.querySelectorAll('[data-attp]').forEach(el => el.onclick = () => { S.attEmp = el.dataset.attp; S.attMonth = (S.attDate || bkkToday()).slice(0, 7); go('a-attm'); });
+};
 AFTER['a-yield'] = () => { document.querySelectorAll('[data-yy]').forEach(b => b.onclick = () => { S.yYear = +b.dataset.yy; render(); }); document.querySelectorAll('[data-yp]').forEach(b => b.onclick = () => { S.yProd = b.dataset.yp; render(); }); };
 AFTER['a-emps'] = () => {
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { S.editEmp = b.dataset.edit || null; render(); });
