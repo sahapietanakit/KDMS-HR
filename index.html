@@ -535,6 +535,12 @@
   .calday{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 10px}.calday b{font-size:15px;color:var(--brand)}.calday span{font-size:12.5px;color:var(--muted)}
   .callegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
   .callegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  .pendbar{background:#fff7e6;border:1.5px solid #f0c36d;border-radius:16px;padding:10px 12px 6px;margin:0 0 14px}
+  .pendbar .pb-h{font-weight:700;color:#8a5a00;margin-bottom:6px;font-size:14.5px}
+  .pb-i{display:flex;width:100%;align-items:center;gap:8px;background:#fff;border:1px solid #f3dca8;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-family:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}
+  .pb-i span{flex:1}.pb-i b{background:#ef4444;color:#fff;border-radius:10px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}.pb-i i{font-style:normal;color:var(--muted);font-size:18px}
+  .cd .lcn{margin-top:2px;min-width:18px;height:18px;border-radius:9px;background:var(--brand);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px;line-height:1}
+  .cd .lcn.w{background:#E0A12B}.cd.is-sel .lcn{background:#fff;color:var(--brand)}.cd .lch{font-size:9.5px;color:#C0533A;margin-top:3px}
   .bk-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .bk-kinds label{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-weight:600;font-size:13.5px;cursor:pointer;background:#fff;margin:0}
   .bk-kinds label small{flex-basis:100%;font-weight:400;color:var(--muted);font-size:11.5px}
@@ -699,7 +705,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612151034';
+const APP_VER = '202612181956';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -746,12 +752,12 @@ function regScreen(r){
 }
 
 // ====== shell: same 5-tab bar as the prototype ======
-const NAV_OF = s => ['home','jobs','jobnew','farm','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
+const NAV_OF = s => ['home','jobs','jobnew','farm','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' || s === 'leavecal' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
 function nav(){
   const items = [['home','🌾','งานฟาร์ม'],['hr','⏱️','ลงเวลา & HR'],['history','📄','คำขอ'],['notifs','🔔','แจ้งเตือน'],['profile','👤','โปรไฟล์']], cur = NAV_OF(S.screen);
   if (hasAdmin()) items.push(['admin', S.me.role === 'owner' ? '⚙️' : '🗂️', S.me.role === 'owner' ? 'ผู้บริหาร' : 'จัดการ']);
   $('nav').className = 'nav show'; $('nav').style.gridTemplateColumns = `repeat(${items.length},1fr)`;
-  $('nav').innerHTML = items.map(([k, i, l]) => `<button class="${cur === k ? 'on' : ''}" data-go="${k}"><span class="i">${i}</span>${l}${k === 'notifs' && S.unread ? `<span class="dot">${S.unread}</span>` : ''}</button>`).join('');
+  $('nav').innerHTML = items.map(([k, i, l]) => `<button class="${cur === k ? 'on' : ''}" data-go="${k}"><span class="i">${i}</span>${l}${k === 'notifs' && S.unread ? `<span class="dot">${S.unread}</span>` : ''}${k === 'admin' && pendTotal() ? `<span class="dot">${pendTotal()}</span>` : ''}</button>`).join('');
 }
 function go(s){ if (s.startsWith('req-')){ S.reqType = s.slice(4); s = 'req'; } if (s === S.screen && s === 'a-attm') S.attEmp = null; if (s === S.screen && s === 'a-pay') S.payEdit = null; if (s === 'a-zones' && S.screen !== 'a-zones') S.zEdit = null; S.prev = S.screen; S.screen = s; render(); window.scrollTo(0, 0); }
 const top = (t, back) => `<div class="topbar"><button class="back" data-go="${back || (NAV_OF(S.screen) === 'hr' ? 'hr' : 'home')}" aria-label="ย้อนกลับ">‹</button><h2>${t}</h2></div>`;
@@ -798,6 +804,38 @@ function slipHtml(s, co = {}, est){
     <div class="sd-net"><div><span class="lbl">รายได้สุทธิ</span> <small style="display:inline">NET PAYMENT</small><div class="words">(${bahtText(s.net)})</div></div><div class="amt">${fmt(s.net)}<span>บาท</span></div></div></div>`;
 }
 
+
+
+// ====== งานรออนุมัติ: นับรวม · แบนเนอร์ · ตัวเลขบนแท็บ ======
+async function refreshPend(){
+  const P = PP(), isOwn = S.me && S.me.role === 'owner', jobs = [];
+  const pend = { req:0, reg:0, bill:0, pay:0 };
+  if ((P.approve || 'none') !== 'none' || isOwn) jobs.push(api('reqPending').then(R => { pend.req = R.rows.length; S.pendReqs = R.rows; }).catch(() => {}));
+  if (P.regs) jobs.push(api('regsPending').then(R => { pend.reg = R.regs.length; }).catch(() => {}));
+  if (isOwn) jobs.push(api('ledgerAll').then(R => { pend.bill = R.rows.filter(r => billSt(r) === 'submitted').length; pend.pay = R.rows.filter(r => r.status === 'approved').length; }).catch(() => {}));
+  await Promise.all(jobs);
+  S.pend = pend; S.reqCount = pend.req; S.regCount = pend.reg;
+  return pend;
+}
+const pendTotal = () => S.pend ? S.pend.req + S.pend.reg + S.pend.bill + S.pend.pay : 0;
+function pendBanner(){
+  const p = S.pend; if (!p || !pendTotal()) return '';
+  const it = [[p.req, 'คำขอ ลา / OT / เบิกเงิน', 'approvals'], [p.reg, 'ลงทะเบียนพนักงานใหม่', 'a-regs'], [p.bill, 'บิลรอตรวจ', 'a-ledger'], [p.pay, 'รายการรอจ่ายเงิน', 'a-ledger']].filter(x => x[0]);
+  return `<div class="pendbar"><div class="pb-h">🔔 รอคุณดำเนินการ ${pendTotal()} รายการ</div>${it.map(([n, l, g]) => `<button class="pb-i" data-go="${g}"><span>${l}</span><b>${n}</b><i>›</i></button>`).join('')}</div>`;
+}
+// แจ้งเตือนแต่ละแบบ กดแล้วไปหน้าที่ต้องทำต่อ
+function notifRoute(n){
+  const t = n.text || '', i = n.icon || '';
+  if (/รออนุมัติ/.test(t) && /ลงทะเบียน/.test(t)) return 'a-regs';
+  if (/รออนุมัติ/.test(t)) return 'approvals';
+  if (/รอตรวจ/.test(t)) return 'a-ledger';
+  if (/บิล|เงินสดย่อย/.test(t)) return 'ledger';
+  if (/สลิป|เงินเดือน/.test(t)) return 'slip';
+  if (/ได้รับอนุมัติ|ไม่ได้รับอนุมัติ/.test(t)) return 'history';
+  if (/กิจกรรม/.test(t) || i === '⏰' || i === '📅') return 'cal';
+  if (/งาน/.test(t)) return S.me.role === 'owner' || canAssign() ? 'a-jobs' : 'jobs';
+  return '';
+}
 
 // ====== เงินสดย่อย + บิล (โคลนจาก SHP HR) ======
 const PETTY_MAX = 5000;
@@ -995,7 +1033,7 @@ const SOON = 'ฟังก์ชันนี้มีในระบบต้น
 const V = {
   // ----- tab 1: farm work (same as prototype home) -----
   async home(){
-    const [J, E, M] = await Promise.all([api('jobsMine'), api('events'), api('mowStatus')]); S.data.ppl = J.people;
+    const [J, E, M] = await Promise.all([api('jobsMine'), api('events'), api('mowStatus'), refreshPend()]); S.data.ppl = J.people; nav();
     const mine = J.rows.filter(j => ['todo','doing'].includes(j.status)).sort((a, b) => jobLate(b) - jobLate(a) || (b.pri === 'urgent') - (a.pri === 'urgent') || (a.due < b.due ? -1 : 1));
     const late = mine.filter(jobLate).length, evs = E.rows.filter(e => (e.end_date || e.start_date) >= bkkToday() && daysTo(e.start_date) <= 7);
     const last = {}; M.rows.forEach(r => { if (!last[r.zone] || r.last > last[r.zone]) last[r.zone] = r.last; });
@@ -1005,7 +1043,7 @@ const V = {
     if (canAssign()) t.splice(1, 0, ['🗂️','จ่ายงาน','a-jobs']);
     if (PP().yield || canAssign()) t.push(['📋','รายงานประจำวัน','a-daily']);
     return helloHead() + `
-      <div class="today" style="grid-template-columns:repeat(3,1fr)"><div><small>งานค้าง</small><b>${mine.length}</b></div><div><small>เลยกำหนด</small><b${late ? ' class="neg"' : ''}>${late}</b></div><div><small>กิจกรรม 7 วัน</small><b>${evs.length}</b></div></div>
+      <div class="today" style="grid-template-columns:repeat(3,1fr)"><div><small>งานค้าง</small><b>${mine.length}</b></div><div><small>เลยกำหนด</small><b${late ? ' class="neg"' : ''}>${late}</b></div><div><small>กิจกรรม 7 วัน</small><b>${evs.length}</b></div></div>${pendBanner()}
       <div class="sec-title">งานของฉัน</div>
       ${mine.length ? `<div class="card" style="padding:2px 14px">${mine.slice(0, 3).map(j => `<div class="li" data-go="jobs" style="cursor:pointer"><div class="ic">${TK(j.task).ic}</div><div class="tx"><b>${esc(jname(j))}</b><div class="sub">${esc(ZN(j.zone))} · ${dueTxt(j)}</div></div><span class="st ${JST[j.status][1]}">${JST[j.status][0]}</span></div>`).join('')}</div>` : '<div class="card empty" style="padding:16px 0">ไม่มีงานค้าง 🎉</div>'}
       <div class="sec-title" style="margin-top:14px">เมนูงานฟาร์ม</div><div class="tiles">${t.map(tileHtml).join('')}</div>
@@ -1087,6 +1125,7 @@ const V = {
   async hr(){
     const recs = S.att || [], i = recs.find(r => r.kind === 'in'), o = recs.find(r => r.kind === 'out'), w = (S.settings || {}).work || {};
     const t = [['📍','ลงเวลา','checkin']];
+    if ((PP().att || 'none') !== 'none') t.push(['🗓️','ปฏิทินคนลา','leavecal']);
     if ((PP().approve || 'none') !== 'none'){ if (S.reqCount === undefined) api('reqPending').then(R => { S.reqCount = R.rows.length; if (R.rows.length && S.screen === 'hr') render(); }).catch(() => {}); t.push(['✅','อนุมัติคำขอ','approvals', S.reqCount || 0]); }
     t.push(['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💰','สลิปเงินเดือน','slip'],['🚗','ทำงานนอกสถานที่','offsite'],['💵','เบิกเงินสดย่อย','req-cash'],['🧾','บิล / บัญชีเบิก','ledger'],['🌴','สิทธิการลา','leavebal'],['📆','วันหยุด','holidays'],['📄','คำขอของฉัน','history']);
     return helloHead() + `<div class="today"><div><small>เข้างาน</small><b>${i ? hm(i.at) : '--:--'}</b></div><div><small>ออกงาน</small><b>${o ? hm(o.at) : '--:--'}</b></div><button class="btn-sm" data-go="checkin" style="background:var(--brand);color:#fff">ลงเวลา</button></div>
@@ -1111,8 +1150,8 @@ const V = {
   async offsite(){ S.ciMode = 'offsite'; S.screen = 'checkin'; return V.checkin(); },
   async soon(){ return top('เร็ว ๆ นี้', 'hr') + `<div class="card" style="text-align:center"><div style="font-size:34px">🛠️</div><div style="margin-top:6px">${SOON}</div></div>`; },
   async notifs(){
-    const N = await api('notifs'); S.unread = 0; nav();
-    return `<div class="topbar"><h2 style="padding-left:4px">แจ้งเตือน</h2></div>` + (N.rows.length ? `<div class="card" style="padding:2px 14px">${N.rows.map(n => `<div class="li${n.read ? '' : ' unread'}"><div class="ic">${esc(n.icon)}</div><div class="tx">${esc(n.text)}<div class="sub">${thD(new Date(Date.parse(n.created_at) + 7 * 3600e3).toISOString())} ${hm(n.created_at)}</div></div></div>`).join('')}</div>` : '<div class="empty">ยังไม่มีแจ้งเตือน</div>');
+    const [N] = await Promise.all([api('notifs'), refreshPend()]); S.unread = 0; nav();
+    return `<div class="topbar"><h2 style="padding-left:4px">แจ้งเตือน</h2></div>` + pendBanner() + (N.rows.length ? `<div class="card" style="padding:2px 14px">${N.rows.map(n => { const g = notifRoute(n); return `<div class="li${n.read ? '' : ' unread'}"${g ? ` data-go="${g}" style="cursor:pointer"` : ''}><div class="ic">${esc(n.icon)}</div><div class="tx">${esc(n.text)}<div class="sub">${thD(new Date(Date.parse(n.created_at) + 7 * 3600e3).toISOString())} ${hm(n.created_at)}</div></div>${g ? '<span class="mut" style="font-size:20px">›</span>' : ''}</div>`; }).join('')}</div>` : '<div class="empty">ยังไม่มีแจ้งเตือน</div>');
   },
   async profile(){
     const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
@@ -1257,6 +1296,38 @@ const V = {
       <div class="mut" style="margin:6px 0 12px">กดชื่อเพื่อดูสลิปและใส่ OT/เบี้ยเลี้ยง, เบี้ยขยัน, INC, พิเศษอื่น, ปรับ, ค้ำประกัน, เบิกล่วงหน้า, คืนบริษัท</div>
       <div class="msg" id="pcMsg"></div>${R.closed ? (S.me.role === 'owner' ? `<button class="btn btn-ghost" id="payReopen">${S.reopen ? 'ยืนยันเปิดงวดใหม่ (สลิปเดิมจะถูกลบ)' : 'เปิดงวดเพื่อแก้ไข'}</button>` : '') : `<button class="btn btn-primary" id="payClose">${S.closeOk ? 'ยืนยันปิดงวด ' + monthTH(m) : '🔒 ปิดงวดและออกสลิป'}</button>`}`;
   },
+  async leavecal(){
+    const t = bkkToday(), m = S.lcMonth || t.slice(0, 7), y = +m.slice(0, 4), mo = +m.slice(5);
+    const first = `${m}-01`, last = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+    const [A] = await Promise.all([api('attMonth', { month:m }), S.pendReqs ? null : refreshPend()]);
+    const nameOf = Object.fromEntries(A.staff.map(e => [e.id, e]));
+    const L = A.leave.map(l => ({ emp:l.emp_id, sub:l.sub, f:l.f, t:l.t, days:l.days, st:'ok' }))
+      .concat((S.pendReqs || []).filter(r => r.type === 'leave' && (nameOf[r.emp_id] || PP().approve === 'all' || S.me.role === 'owner')).map(r => ({ emp:r.emp_id, name:r.name, nick:r.nick, dept:r.dept, sub:r.sub, f:r.date_from, t:r.date_to || r.date_from, days:r.days, st:'wait', id:r.id, reason:r.reason })));
+    const hol = Object.fromEntries((A.holidays || []).map(h => [h.d, h.name]));
+    const on = d => L.filter(l => l.f <= d && l.t >= d && new Date(d + 'T00:00:00Z').getUTCDay() !== 0 && !hol[d]);
+    const who = l => { const e = nameOf[l.emp] || {}; return { name:l.name || e.name || l.emp, nick:l.nick || e.nick || '', dept:l.dept || e.dept || '' }; };
+    const sel = S.lcDay && S.lcDay.startsWith(m) ? S.lcDay : (t.startsWith(m) ? t : first);
+    const pad = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), n = +last.slice(8), cells = [];
+    for (let k = 0; k < pad; k++) cells.push('<div class="cd is-empty"></div>');
+    for (let dd = 1; dd <= n; dd++){
+      const d = `${m}-${String(dd).padStart(2, '0')}`, X = on(d), dow = (pad + dd - 1) % 7, w = X.filter(x => x.st === 'wait').length;
+      cells.push(`<button class="cd${d === t ? ' is-today' : ''}${d === sel ? ' is-sel' : ''}${dow === 0 || hol[d] ? ' is-sun' : ''}${d < t ? ' is-past' : ''}" data-lcday="${d}" aria-label="${thDL(d)}${X.length ? ` ลา ${X.length} คน` : ''}"><span class="n">${dd}</span>
+        ${X.length ? `<span class="lcn${w ? ' w' : ''}">${X.length}</span>` : hol[d] ? '<span class="lch">หยุด</span>' : ''}</button>`);
+    }
+    const day = on(sel), monthPeople = new Set(L.map(l => l.emp)).size;
+    return top('ปฏิทินคนลา', S.prev === 'admin' ? 'admin' : 'hr') + `
+      <div class="calbox">
+        <div class="calhead"><button class="calnav" data-lcm="-1" aria-label="เดือนก่อน">‹</button><div><b>${MTHL[mo - 1]} ${y + 543}</b><small>${L.length ? `ลา ${L.length} ครั้ง · ${monthPeople} คน` : 'ไม่มีคนลาในเดือนนี้'}</small></div><button class="calnav" data-lcm="1" aria-label="เดือนถัดไป">›</button></div>
+        <div class="calgrid wk">${['อา','จ','อ','พ','พฤ','ศ','ส'].map((w, k) => `<div${k === 0 ? ' class="is-sun"' : ''}>${w}</div>`).join('')}</div>
+        <div class="calgrid">${cells.join('')}</div>
+        ${!t.startsWith(m) ? '<button class="calnav today-btn" data-lcm="0">กลับไปวันนี้</button>' : ''}
+        <div class="callegend"><span><i style="background:var(--brand)"></i>ลา (อนุมัติแล้ว) · ตัวเลข = จำนวนคน</span><span><i style="background:#E0A12B"></i>มีคำขอรออนุมัติ</span></div>
+      </div>
+      <div class="calday"><b>${thDL(sel)}${sel === t ? ' · วันนี้' : ''}</b><span>${hol[sel] ? '🎌 ' + esc(hol[sel]) : day.length ? `ลา ${day.length} คน` : ''}</span></div>
+      ${day.length ? `<div class="card" style="padding:2px 14px">${day.map(l => { const p = who(l); return `<div class="li"${l.st === 'wait' ? ' data-go="approvals" style="cursor:pointer"' : ''}><div class="ic">${{ sick:'🤒', personal:'📝', vacation:'🌴', unpaid:'⏸️' }[l.sub] || '📝'}</div>
+        <div class="tx"><b>${esc(p.name)}${p.nick ? ` (${esc(p.nick)})` : ''}</b><div class="sub">${esc(p.dept)} · ${LEAVE_TH[l.sub] || 'ลา'} ${fmt(l.days)} วัน · ${thD(l.f)}${l.t !== l.f ? ' – ' + thD(l.t) : ''}${l.reason ? ' · ' + esc(l.reason) : ''}</div></div>
+        <span class="st ${l.st}">${l.st === 'wait' ? 'รออนุมัติ ›' : 'อนุมัติแล้ว'}</span></div>`; }).join('')}</div>` : `<div class="empty" style="padding:22px 10px">${new Date(sel + 'T00:00:00Z').getUTCDay() === 0 ? 'วันอาทิตย์' : hol[sel] ? 'วันหยุดบริษัท' : 'ไม่มีคนลาในวันนี้ · มาทำงานครบ'}</div>`}`;
+  },
   async ledger(){
     const R = await api('ledgerMine'); S.ledgerMine = R; S.ledgerRows = R.rows;
     const L = ledgerOf(R.rows);
@@ -1334,12 +1405,13 @@ const V = {
     if (S.me.role === 'owner' || P.payroll){ if (S.me.role === 'owner'){ try { const L = await api('ledgerAll'); S.lgCount = L.rows.filter(r => billSt(r) === 'submitted' || r.status === 'approved').length; } catch {} } m.push(['🧾','บัญชีเบิกจ่าย','a-ledger', S.lgCount]); }
     if (P.jobs !== 'none') m.push(['🗂️','จ่ายงาน & ติดตาม','a-jobs']);
     if (P.cal) m.push(['📅','ลงกิจกรรมปฏิทิน','calnew']);
-    if (P.att !== 'none') r.push(['🕘','การลงเวลาวันนี้','a-att'],['🗓️','รายงานเข้า-ออกงานรายเดือน','a-attm']);
+    if (P.att !== 'none') r.push(['🗓️','ปฏิทินคนลา','leavecal'],['🕘','การลงเวลาวันนี้','a-att'],['🗓️','รายงานเข้า-ออกงานรายเดือน','a-attm']);
     if (P.yield || P.jobs !== 'none') r.push(['📋','รายงานงานฟาร์มรายวัน','a-daily']);
     if (P.yield) r.push(['📊','ผลผลิตฟาร์ม','a-yield']);
     if (P.settings) st.push(['⚙️','ตั้งค่าระบบ','a-settings'],['🗺️','พื้นที่ฟาร์ม','a-zones'],['📌','จุดฟาร์ม (GPS)','a-office'],['📆','วันหยุดบริษัท','holidays'],['🔐','สิทธิ์การใช้งาน','a-perms']);
     const sec = (t, L, mt) => L.length ? `<div class="sec-title"${mt ? ' style="margin-top:18px"' : ''}>${t}</div><div class="tiles">${L.map(tileHtml).join('')}</div>` : '';
-    return `<div class="topbar"><h2 style="padding-left:4px">${S.me.role === 'owner' ? 'เมนูผู้บริหาร' : 'เมนูจัดการ'}</h2></div><div class="mut" style="margin:-8px 0 12px">ระดับ "${ROLES[S.me.role]}" · เห็นเฉพาะเมนูที่มีสิทธิ์</div>
+    await refreshPend(); nav();
+    return `<div class="topbar"><h2 style="padding-left:4px">${S.me.role === 'owner' ? 'เมนูผู้บริหาร' : 'เมนูจัดการ'}</h2></div>${pendBanner()}<div class="mut" style="margin:-8px 0 12px">ระดับ "${ROLES[S.me.role]}" · เห็นเฉพาะเมนูที่มีสิทธิ์</div>
       ${sec('การจัดการ', m)}${sec('รายงาน', r, 1)}${sec('ตั้งค่าระบบ', st, 1)}`;
   },
   async 'a-settings'(){
@@ -1472,6 +1544,10 @@ AFTER.checkin = () => {
 
 AFTER.profile = () => { const b = $('logoutBtn'); if (b) b.onclick = () => { if (!S.logoutOk){ S.logoutOk = true; return render(); } run(b, async () => { try { await api('logout'); } catch {} setSess(''); S.logoutOk = false; try { if (liffReady && liff.isLoggedIn() && !liff.isInClient()) liff.logout(); } catch {} loginShell('<div class="msg show">ออกจากระบบแล้ว</div><button class="btn btn-primary" onclick="location.reload()">เข้าสู่ระบบอีกครั้ง</button>'); }); }; };
 
+AFTER.leavecal = () => {
+  document.querySelectorAll('[data-lcday]').forEach(b => b.onclick = () => { S.lcDay = b.dataset.lcday; render(); });
+  document.querySelectorAll('[data-lcm]').forEach(b => b.onclick = () => { const k = +b.dataset.lcm, t = bkkToday(); if (!k){ S.lcMonth = t.slice(0, 7); S.lcDay = t; } else { const [y, m] = (S.lcMonth || t.slice(0, 7)).split('-').map(Number); S.lcMonth = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); S.lcDay = null; } render(); });
+};
 AFTER.ledger = () => {
   document.querySelectorAll('[data-billopen]').forEach(b => b.onclick = () => { S.billFor = b.dataset.billopen || null; render(); });
   document.querySelectorAll('[data-billsend]').forEach(btn => btn.onclick = async () => {
@@ -1539,7 +1615,7 @@ AFTER.req = () => {
 AFTER.history = () => document.querySelectorAll('[data-rqcancel]').forEach(b => b.onclick = () => { if (S.rqc !== b.dataset.rqcancel){ S.rqc = b.dataset.rqcancel; return render(); } run(b, async () => { try { await api('reqCancel', { id:b.dataset.rqcancel }); S.rqc = null; toast('ยกเลิกคำขอแล้ว'); render(); } catch (err){ toast(err.message); } }); });
 AFTER.approvals = () => document.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => run(b, async () => {
   const [id, ok] = b.dataset.dec.split(':');
-  try { await api('reqDecide', { id, approve:ok === '1', note:$('an-' + id).value.trim() }); S.reqCount = undefined; toast(ok === '1' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติแล้ว'); render(); } catch (err){ toast(err.message); }
+  try { await api('reqDecide', { id, approve:ok === '1', note:$('an-' + id).value.trim() }); S.reqCount = undefined; S.pend = null; toast(ok === '1' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติแล้ว'); render(); } catch (err){ toast(err.message); }
 }));
 AFTER.holidays = () => {
   document.querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => run(b, async () => { try { await api('holidaySave', { day:b.dataset.hdel, remove:true }); toast('ลบวันหยุดแล้ว'); render(); } catch (err){ toast(err.message); } }));
@@ -1699,7 +1775,7 @@ function mockApi(action, p){
     case 'slipMine': case 'payMonth': { const sl = { month:'2026-11', emp:{ id:'EMP001', name:'นายบุญมา กิ้งทอง', dept:'ฝ่ายเกษตร', position:'พนักงานเกษตร', bank:'ธนาคารกสิกรไทย 165-2522544', pay_type:'monthly', daily_rate:0 }, days:24, otHours:4, unpaidDays:0, inc:{ salary:10560, ot:264, allowance:0, diligence:500, incentive:0, other:0, cash:0 }, gross:11324, ded:{ tax:0, sso:528, fine:10, guarantee:0, advance:0, refund:80, unpaid:0, otherDed:0 }, totalDed:618, net:10706, adj:{} };
       return action === 'slipMine' ? ok({ months:['2026-12','2026-11'], live:true, at:new Date().toISOString(), pending:[{ type:'ot', date_from:bkkToday(), hours:2 }], slip:Object.assign({}, sl, { month:'2026-12' }), company:{ name:'บริษัท กินดี มีทรัพย์ จำกัด', address:'664/5 ถนนพระราม 3 แขวงบางโพงพาง เขตยานนาวา กรุงเทพฯ 10120', taxId:'0105563163031', email:'Kindeemeesup@gmail.com', phone:'094-5916565' } }) : ok({ month:p.month, closed:false, slips:[sl] }); }
     case 'payAdjSave': case 'payClose': return ok({ ok:true, n:1 });
-    case 'attMonth': return ok({ month:p.month, staff:M.people.filter(e => e.role !== 'owner'), rows:[{ emp_id:'EMP001', d:bkkToday(), kind:'in', at:new Date().toISOString(), mode:'onsite', distance_m:30 }], leave:[], holidays:[] });
+    case 'attMonth': return ok({ month:p.month, staff:M.people.filter(e => e.role !== 'owner'), leave:[{ emp_id:'EMP002', sub:'vacation', f:addDaysISO(bkkToday(), 1), t:addDaysISO(bkkToday(), 3), days:3 }, { emp_id:'EMP001', sub:'sick', f:bkkToday(), t:bkkToday(), days:1 }], holidays:[{ d:addDaysISO(bkkToday(), 10), name:'วันหยุดตัวอย่าง' }], rows:[{ emp_id:'EMP001', d:bkkToday(), kind:'in', at:new Date().toISOString(), mode:'onsite', distance_m:30 }] });
     case 'dailyReport': return ok({ date:p.date, logs:M.logs.map(l => Object.assign({ name:M.me.name, nick:'กิจ', created_at:new Date().toISOString() }, l)), jobs:M.jobs, came:3, people:M.people });
     case 'farmZone': return ok({ rows:M.logs.map(l => Object.assign({ name:M.me.name, nick:'กิจ' }, l)) });
     case 'yieldYear': return ok({ year:p.year, rows:[{ y:p.year, m:11, zone:'C', product:'rice', unit:'กก.', q:1650, n:1 }], rice:[] });
