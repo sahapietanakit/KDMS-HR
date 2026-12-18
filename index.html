@@ -545,6 +545,12 @@
   .wcb{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin-top:3px;padding:0 2px}.wcb i{font-style:normal;min-width:16px;height:16px;border-radius:8px;background:var(--c);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px;line-height:1}
   .cd.lc.is-sel .wcb i{box-shadow:0 0 0 1.5px #fff}.wcl{font-size:9px;color:var(--err);font-weight:700;margin-top:2px}
   .wcg{margin-bottom:10px}.wcg-h{margin:4px 2px 6px}.wcg .card{border-left:4px solid var(--c)}
+  .gwtag{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#C2337A,#E0679F);border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .jcard.gw{border-color:#C2337A;box-shadow:inset 4px 0 0 #C2337A}
+  .wcb i.gw{background:linear-gradient(135deg,#C2337A,#E0679F);font-size:9.5px;padding:0 3px}
+  .gwbox{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px dashed #C2337A;border-radius:12px;background:#FCEFF5;cursor:pointer;margin:0}
+  .gwbox input{width:20px;height:20px;accent-color:#C2337A;margin-top:2px;flex:none}.gwbox b{color:#A3245F;font-size:14.5px}.gwbox small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px}
+  #jbBox.gw-on .pchip input:checked + span{border-color:#C2337A;background:#FCEFF5}
   .ar-sum{display:flex;gap:6px;margin:4px 0 8px}.ar-sum span{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;color:var(--muted)}
   .ar-sum b{display:block;font-size:17px;color:var(--ink)}.ar-sum b.neg{color:var(--err)}
   .ar-list{padding:2px 10px}
@@ -663,6 +669,7 @@ const plotsOf = v => String(v || '').split(', ').filter(Boolean);
 const deptBar = list => { const ds = ['ผู้บริหาร', ...DEPTS].filter(d => list.some(x => x === d)); const cur = S.attDept || ''; return ds.length > 1 ? `<div class="dbar">${['', ...ds].map(d => `<button class="dchip${d === cur ? ' on' : ''}" data-dept="${esc(d)}"${d ? ` style="--c:${deptC(d)}"` : ''}>${d ? esc(d.replace('ฝ่าย', '')) : 'ทุกฝ่าย'} <small>${d ? list.filter(x => x === d).length : list.length}</small></button>`).join('')}</div>` : ''; };
 const bindDept = () => document.querySelectorAll('[data-dept]').forEach(b => b.onclick = () => { S.attDept = b.dataset.dept; render(); });
 const inDept = d => !S.attDept || d === S.attDept;
+const GW_C = '#C2337A';
 const DEPT_C = { 'ฝ่ายบริการ':'#2F6FC4', 'ฝ่ายสนับสนุน':'#8456C2', 'ฝ่ายปศุสัตว์':'#C46A1F', 'ฝ่ายเกษตร':'#2E8545', 'ผู้บริหาร':'#4D5560' }, deptC = d => DEPT_C[d] || '#7A7F87';
 const ROLES = { employee:'พนักงาน', head:'หัวหน้าฝ่าย', hr:'ผู้จัดการ', owner:'ผู้บริหาร' };
 
@@ -741,7 +748,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612182226';
+const APP_VER = '202612182235';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -1090,8 +1097,8 @@ const V = {
     const J = await api('jobsMine'), ppl = J.people; S.data.myjobs = J.rows;
     const open = J.rows.filter(j => ['todo','doing'].includes(j.status)).sort((a, b) => jobLate(b) - jobLate(a) || (b.pri === 'urgent') - (a.pri === 'urgent')), done = J.rows.filter(j => j.status === 'done');
     const card = j => { const [stl, stc] = JST[j.status], openJ = ['todo','doing'].includes(j.status), closing = S.closing === j.id;
-      return `<div class="jcard${jobLate(j) ? ' late' : ''}${j.pri === 'urgent' && openJ ? ' urgent' : ''}">
-        <div class="jh"><span class="jic">${TK(j.task).ic}</span><div class="jt"><b>${esc(jname(j))}</b><div class="mut">${esc(ZN(j.zone))}${j.plot ? ' · ' + esc(j.plot) : ''}</div></div><div class="jbadges">${j.pri === 'urgent' && openJ ? '<span class="st no">ด่วน</span>' : ''}<span class="st ${stc}">${stl}</span></div></div>
+      return `<div class="jcard${jobLate(j) ? ' late' : ''}${j.pri === 'urgent' && openJ ? ' urgent' : ''}${j.group_work ? ' gw' : ''}">
+        <div class="jh"><span class="jic">${TK(j.task).ic}</span><div class="jt"><b>${esc(jname(j))}</b><div class="mut">${esc(ZN(j.zone))}${j.plot ? ' · ' + esc(j.plot) : ''}</div></div><div class="jbadges">${j.group_work ? '<span class="gwtag">🤝 ลงแขก</span>' : ''}${j.pri === 'urgent' && openJ ? '<span class="st no">ด่วน</span>' : ''}<span class="st ${stc}">${stl}</span></div></div>
         ${j.detail ? `<div class="jd">${esc(j.detail)}</div>` : ''}
         <div class="jm"><span>📅 ${dueTxt(j)}</span><span>👷 ${j.assignees.map(id => esc(pname(ppl, id))).join(', ')}</span><span>จ่ายโดย ${esc(pname(ppl, j.by_emp))}</span></div>
         ${closing ? `<div class="jclose"><div class="sec-title" style="margin-top:6px">ปิดงาน</div>${farmForm('jd', { fixed:true, zone:j.zone, type:j.task, plot:j.plot, task:j.task_text })}<button class="btn btn-primary" data-finish="${j.id}">บันทึกว่าทำเสร็จ</button><button class="btn btn-ghost" data-closecancel>ยกเลิก</button></div>`
@@ -1353,8 +1360,9 @@ const V = {
     const dOf = id => (P[id] || {}).dept || '', nm = id => { const e = P[id] || {}; return e.nick || e.name || id; };
     // one item per farm log; assigned jobs not yet logged show as planned work on their due date
     const logged = new Set(R.logs.map(l => l.job_id).filter(Boolean));
-    const items = R.logs.map(l => ({ k:'log', d:l.d, dept:dOf(l.by_emp), who:[l.by_emp], name:l.type === 'other' && l.task_text ? l.task_text : TK(l.type).n, ic:TK(l.type).ic, zone:l.zone, plot:l.plot, extra:[l.product ? PN(l.product) : '', l.qty ? `${fmt(l.qty)} ${l.unit}` : '', l.note || ''].filter(Boolean).join(' · '), st:l.job_id ? 'done' : 'log' }))
-      .concat(R.jobs.filter(j => !logged.has(j.id)).map(j => ({ k:'job', d:j.due, dept:dOf(j.assignees[0]), depts:[...new Set(j.assignees.map(dOf))], who:j.assignees, name:jname(j), ic:TK(j.task).ic, zone:j.zone, plot:j.plot, extra:j.detail || '', st:j.status, pri:j.pri })));
+    const items = R.logs.map(l => ({ k:'log', d:l.d, dept:dOf(l.by_emp), who:[l.by_emp], name:l.type === 'other' && l.task_text ? l.task_text : TK(l.type).n, ic:TK(l.type).ic, zone:l.zone, plot:l.plot, extra:[l.product ? PN(l.product) : '', l.qty ? `${fmt(l.qty)} ${l.unit}` : '', l.note || ''].filter(Boolean).join(' · '), st:l.job_id ? 'done' : 'log', job:l.job_id }))
+      .concat(R.jobs.filter(j => !logged.has(j.id)).map(j => ({ k:'job', d:j.due, dept:dOf(j.assignees[0]), depts:[...new Set(j.assignees.map(dOf))], who:j.assignees, name:jname(j), ic:TK(j.task).ic, zone:j.zone, plot:j.plot, extra:j.detail || '', st:j.status, pri:j.pri, gw:!!j.group_work })));
+    const gwLog = new Set(R.jobs.filter(j => j.group_work).map(j => j.id)); items.forEach(i => { if (i.k === 'log' && gwLog.has(i.job)) i.gw = true; });
     const allDepts = items.flatMap(i => i.depts || [i.dept]);
     const vis = items.filter(i => !S.attDept || (i.depts || [i.dept]).includes(S.attDept));
     const on = d => vis.filter(i => i.d === d);
@@ -1363,27 +1371,28 @@ const V = {
     for (let k = 0; k < pad; k++) cells.push('<div class="cd is-empty"></div>');
     for (let dd = 1; dd <= n; dd++){
       const d = `${m}-${String(dd).padStart(2, '0')}`, X = on(d), dow = (pad + dd - 1) % 7, by = {};
-      X.forEach(i => { by[i.dept] = (by[i.dept] || 0) + 1; });
+      X.filter(i => !i.gw).forEach(i => { by[i.dept] = (by[i.dept] || 0) + 1; }); const gwN = X.filter(i => i.gw).length;
       const late = X.some(i => i.k === 'job' && i.st !== 'done' && d < t);
       cells.push(`<button class="cd lc${d === t ? ' is-today' : ''}${d === sel ? ' is-sel' : ''}${dow === 0 ? ' is-sun' : ''}${d < t ? ' is-past' : ''}" data-wcday="${d}" aria-label="${thDL(d)}${X.length ? ` งาน ${X.length} รายการ` : ''}"><span class="n">${dd}</span>
-        ${X.length ? `<span class="wcb">${Object.entries(by).slice(0, 4).map(([dp, c]) => `<i style="--c:${deptC(dp)}">${c}</i>`).join('')}</span>${late ? '<span class="wcl">ค้าง</span>' : ''}` : ''}</button>`);
+        ${X.length ? `<span class="wcb">${gwN ? `<i class="gw">🤝${gwN > 1 ? gwN : ''}</i>` : ''}${Object.entries(by).slice(0, gwN ? 3 : 4).map(([dp, c]) => `<i style="--c:${deptC(dp)}">${c}</i>`).join('')}</span>${late ? '<span class="wcl">ค้าง</span>' : ''}` : ''}</button>`);
     }
     const day = on(sel), ST = { log:['บันทึกงาน','ok'], done:['เสร็จแล้ว','ok'], todo:['รอทำ','wait'], doing:['กำลังทำ','wait'] };
-    const grp = {}; day.forEach(i => (grp[i.dept] = grp[i.dept] || []).push(i));
+    const grp = {}; day.filter(i => i.gw).forEach(i => (grp['🤝'] = grp['🤝'] || []).push(i)); day.filter(i => !i.gw).forEach(i => (grp[i.dept] = grp[i.dept] || []).push(i));
     const overdue = i => i.k === 'job' && i.st !== 'done' && i.d < t;
+    const wcList = L => `<div class="card" style="padding:2px 14px">${L.map(i => `<div class="li"><div class="ic">${i.ic}</div><div class="tx"><b>${esc(i.name)}</b>${i.pri === 'urgent' && i.st !== 'done' ? ' <span class="st no">ด่วน</span>' : ''}
+          <div class="sub">📍 ${esc(ZN(i.zone))}${i.plot ? ' · ' + esc(i.plot) : ''}</div><div class="sub">👤 ${i.who.map(x => esc(nm(x))).join(', ')}${i.extra ? ' · ' + esc(i.extra) : ''}</div></div>
+          <span class="st ${overdue(i) ? 'no' : (ST[i.st] || ['', 'wait'])[1]}">${overdue(i) ? 'เลยกำหนด' : (ST[i.st] || [i.st])[0]}</span></div>`).join('')}</div>`;
     return top('ปฏิทินการทำงาน', 'home') + `${deptBar(allDepts)}
       <div class="calbox">
         <div class="calhead"><button class="calnav" data-wcm="-1" aria-label="เดือนก่อน">‹</button><div><b>${MTHL[mo - 1]} ${y + 543}</b><small>${vis.length ? `${vis.length} รายการ${S.attDept ? ' · ' + esc(S.attDept) : ''}` : 'ยังไม่มีงานในเดือนนี้'}</small></div><button class="calnav" data-wcm="1" aria-label="เดือนถัดไป">›</button></div>
         <div class="calgrid wk">${['อา','จ','อ','พ','พฤ','ศ','ส'].map((w, k) => `<div${k === 0 ? ' class="is-sun"' : ''}>${w}</div>`).join('')}</div>
         <div class="calgrid">${cells.join('')}</div>
         ${!t.startsWith(m) ? '<button class="calnav today-btn" data-wcm="0">กลับไปวันนี้</button>' : ''}
-        <div class="callegend">${['ผู้บริหาร', ...DEPTS].map(dp => `<span><i style="background:${deptC(dp)}"></i>${dp.replace('ฝ่าย', '')}</span>`).join('')}<span>ตัวเลข = จำนวนงาน</span></div>
+        <div class="callegend">${['ผู้บริหาร', ...DEPTS].map(dp => `<span><i style="background:${deptC(dp)}"></i>${dp.replace('ฝ่าย', '')}</span>`).join('')}<span><i style="background:${GW_C}"></i>🤝 ลงแขก</span><span>ตัวเลข = จำนวนงาน</span></div>
       </div>
       <div class="calday"><b>${thDL(sel)}${sel === t ? ' · วันนี้' : ''}</b><span>${day.length ? `${day.length} รายการ` : ''}</span></div>
-      ${day.length ? Object.entries(grp).map(([dp, L]) => `<div class="wcg" style="--c:${deptC(dp)}"><div class="wcg-h"><span class="dtag" style="--c:${deptC(dp)}">${esc(dp || 'ไม่ระบุฝ่าย')}</span> <span class="mut">${L.length} รายการ</span></div>
-        <div class="card" style="padding:2px 14px">${L.map(i => `<div class="li"><div class="ic">${i.ic}</div><div class="tx"><b>${esc(i.name)}</b>${i.pri === 'urgent' && i.st !== 'done' ? ' <span class="st no">ด่วน</span>' : ''}
-          <div class="sub">📍 ${esc(ZN(i.zone))}${i.plot ? ' · ' + esc(i.plot) : ''}</div><div class="sub">👤 ${i.who.map(x => esc(nm(x))).join(', ')}${i.extra ? ' · ' + esc(i.extra) : ''}</div></div>
-          <span class="st ${overdue(i) ? 'no' : (ST[i.st] || ['', 'wait'])[1]}">${overdue(i) ? 'เลยกำหนด' : (ST[i.st] || [i.st])[0]}</span></div>`).join('')}</div></div>`).join('')
+      ${day.length ? Object.entries(grp).map(([dp, L]) => dp === '🤝' ? `<div class="wcg" style="--c:${GW_C}"><div class="wcg-h"><span class="gwtag">🤝 งานลงแขก</span> <span class="mut">ทุกคนร่วมแรงกันทำ · ${L.length} งาน</span></div>${wcList(L)}</div>` : `<div class="wcg" style="--c:${deptC(dp)}"><div class="wcg-h"><span class="dtag" style="--c:${deptC(dp)}">${esc(dp || 'ไม่ระบุฝ่าย')}</span> <span class="mut">${L.length} รายการ</span></div>
+${wcList(L)}</div>`).join('')
       : `<div class="empty" style="padding:22px 10px">${new Date(sel + 'T00:00:00Z').getUTCDay() === 0 ? 'วันอาทิตย์ · ' : ''}ไม่มีงานในวันนี้</div>`}`;
   },
   async leavecal(){
@@ -1542,12 +1551,13 @@ const V = {
         <div class="w2" id="jbPlotW" style="display:none"><label>พื้นที่ย่อย <span class="mut">(ติ๊กได้หลายแปลง · ไม่ติ๊ก = ทั้งโซน)</span></label><div id="jbPlotBox"></div></div>
         <div><label>กำหนดเสร็จ</label><input class="sm" type="date" id="jbDue" value="${bkkToday()}" min="${bkkToday()}"></div>
         <div><label>ความเร่งด่วน</label><select class="sm" id="jbPri"><option value="normal">ปกติ</option><option value="urgent">🚨 ด่วน</option></select></div>
-        <div class="w2"><label>มอบหมายให้ * (เลือกได้หลายคน)</label><div class="pchips">${team.map(e => `<label class="pchip"><input type="checkbox" value="${e.id}" data-jto><span>${esc(e.nick || e.name)}<small>${esc(e.dept)}</small></span></label>`).join('') || '<span class="mut">ยังไม่มีพนักงาน</span>'}</div></div>
+        <div class="w2"><label class="gwbox"><input type="checkbox" id="jbGroup"><span><b>🤝 งานลงแขก</b><small>ทุกคนที่ติ๊กด้านล่างร่วมแรงกันทำงานนี้ในพื้นที่ที่กำหนด</small></span></label></div>
+        <div class="w2"><label>มอบหมายให้ * (เลือกได้หลายคน) <button type="button" class="lnk" id="jbAll" style="float:right;padding:0">เลือกทุกคน</button></label><div class="pchips">${team.map(e => `<label class="pchip"><input type="checkbox" value="${e.id}" data-jto><span>${esc(e.nick || e.name)}<small>${esc(e.dept)}</small></span></label>`).join('') || '<span class="mut">ยังไม่มีพนักงาน</span>'}</div></div>
         <div class="w2"><label>รายละเอียด / สิ่งที่ต้องทำ</label><textarea class="sm" id="jbDetail" rows="2" maxlength="300" placeholder="เช่น ตัดให้ถึงริมรั้ว เก็บเศษหญ้าด้วย"></textarea></div></div>
         <div class="msg" id="jbMsg"></div><button class="btn btn-primary" id="jbSave">📋 จ่ายงาน</button></details>
       <div class="chips">${[['open','งานค้าง'],['late','เลยกำหนด'],['done','เสร็จแล้ว'],['all','ทั้งหมด']].map(([k, l]) => `<button class="chip${f === k ? ' on' : ''}" data-jf="${k}">${l}</button>`).join('')}</div>
-      ${L.length ? L.map(j => { const [stl, stc] = JST[j.status], openJ = ['todo','doing'].includes(j.status); return `<div class="jcard${jobLate(j) ? ' late' : ''}${j.pri === 'urgent' && openJ ? ' urgent' : ''}">
-        <div class="jh"><span class="jic">${TK(j.task).ic}</span><div class="jt"><b>${esc(jname(j))}</b><div class="mut">${esc(ZN(j.zone))}${j.plot ? ' · ' + esc(j.plot) : ''}</div></div><div class="jbadges">${j.pri === 'urgent' && openJ ? '<span class="st no">ด่วน</span>' : ''}<span class="st ${stc}">${stl}</span></div></div>
+      ${L.length ? L.map(j => { const [stl, stc] = JST[j.status], openJ = ['todo','doing'].includes(j.status); return `<div class="jcard${jobLate(j) ? ' late' : ''}${j.pri === 'urgent' && openJ ? ' urgent' : ''}${j.group_work ? ' gw' : ''}">
+        <div class="jh"><span class="jic">${TK(j.task).ic}</span><div class="jt"><b>${esc(jname(j))}</b><div class="mut">${esc(ZN(j.zone))}${j.plot ? ' · ' + esc(j.plot) : ''}</div></div><div class="jbadges">${j.group_work ? '<span class="gwtag">🤝 ลงแขก</span>' : ''}${j.pri === 'urgent' && openJ ? '<span class="st no">ด่วน</span>' : ''}<span class="st ${stc}">${stl}</span></div></div>
         ${j.detail ? `<div class="jd">${esc(j.detail)}</div>` : ''}<div class="jm"><span>📅 ${dueTxt(j)}</span><span>👷 ${j.assignees.map(id => esc(pname(ppl, id))).join(', ')}</span><span>จ่ายโดย ${esc(pname(ppl, j.by_emp))}</span></div>
         ${j.status === 'done' ? `<div class="jres">✅ ${esc(pname(ppl, j.done_by))} ปิดงาน${j.qty ? ` · ${esc(PN(j.product))} <b>${fmt(j.qty)} ${esc(j.unit)}</b>` : ''}${j.log_note ? ' · ' + esc(j.log_note) : ''}${strip(j.photos)}</div>` : ''}
         ${openJ && (PP().jobs === 'all' || j.by_emp === S.me.id) ? `<div class="jacts"><button class="small-btn ${S.jcancel === j.id ? 'no' : 'sec'} xs" data-jcancel="${j.id}">${S.jcancel === j.id ? 'ยืนยันยกเลิก' : 'ยกเลิกงาน'}</button></div>` : ''}</div>`; }).join('') : '<div class="empty">ไม่มีงานในรายการนี้</div>'}`;
@@ -1802,13 +1812,18 @@ AFTER.calnew = () => {
 };
 AFTER['a-jobs'] = () => {
   const sync = () => { const zp = zoneOf($('jbZone').value).plots || []; $('jbTaskW').style.display = $('jbType').value === 'other' ? '' : 'none'; $('jbPlotW').style.display = zp.length ? '' : 'none'; if ($('jbPlotBox').dataset.zone !== $('jbZone').value){ $('jbPlotBox').innerHTML = plotChips('jbPlot', zp); $('jbPlotBox').dataset.zone = $('jbZone').value; } };
-  $('jbType').onchange = sync; $('jbZone').onchange = sync; sync(); $('jbBox').ontoggle = () => { S.jobFormOpen = $('jbBox').open; };
+  $('jbType').onchange = sync; $('jbZone').onchange = sync;
+  $('jbAll').onclick = () => { const bs = [...document.querySelectorAll('[data-jto]')], on = bs.some(b => !b.checked); bs.forEach(b => { b.checked = on; }); $('jbAll').textContent = on ? 'ล้างที่เลือก' : 'เลือกทุกคน'; };
+  $('jbGroup').onchange = () => { $('jbBox').classList.toggle('gw-on', $('jbGroup').checked); }; sync(); $('jbBox').ontoggle = () => { S.jobFormOpen = $('jbBox').open; };
   document.querySelectorAll('[data-jf]').forEach(b => b.onclick = () => { S.jf = b.dataset.jf; render(); });
   document.querySelectorAll('[data-jcancel]').forEach(b => b.onclick = () => { if (S.jcancel !== b.dataset.jcancel){ S.jcancel = b.dataset.jcancel; return render(); } run(b, async () => { try { await api('jobCancel', { id:b.dataset.jcancel }); S.jcancel = null; toast('ยกเลิกงานแล้ว'); render(); } catch (err){ toast(err.message); } }); });
   $('jbSave').onclick = e => run(e.target, async () => {
     const to = [...document.querySelectorAll('[data-jto]:checked')].map(i => i.value), task = $('jbType').value;
     if (!to.length) return flash('jbMsg', 'กรุณาเลือกคนรับงานอย่างน้อย 1 คน');
-    try { await api('jobCreate', { zone:$('jbZone').value, task, taskText:$('jbTask').value.trim(), plot:plotVal('jbPlot'), taskLabel:task === 'other' ? $('jbTask').value.trim() : TK(task).n, due:$('jbDue').value, pri:$('jbPri').value, detail:$('jbDetail').value.trim(), to }); S.jobFormOpen = false; S.jf = 'open'; toast('จ่ายงานแล้ว'); render(); } catch (err){ flash('jbMsg', err.message); }
+    const gw = $('jbGroup').checked, lbl = task === 'other' ? $('jbTask').value.trim() : TK(task).n;
+    if (gw && to.length < 2) return flash('jbMsg', 'งานลงแขกต้องเลือกอย่างน้อย 2 คน');
+    try { const r = await api('jobCreate', { zone:$('jbZone').value, task, taskText:$('jbTask').value.trim(), plot:plotVal('jbPlot'), taskLabel:gw ? '🤝 ลงแขก · ' + lbl : lbl, due:$('jbDue').value, pri:$('jbPri').value, detail:$('jbDetail').value.trim(), to });
+      if (gw && r.id) await api('jobGroup', { id:r.id }, 'hr-cal'); S.jobFormOpen = false; S.jf = 'open'; toast('จ่ายงานแล้ว'); render(); } catch (err){ flash('jbMsg', err.message); }
   });
 };
 AFTER['a-regs'] = () => document.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => run(b, async () => {
@@ -1881,7 +1896,8 @@ function mockApi(action, p){
     case 'jobsBoard': return ok({ rows:M.jobs.map(j => Object.assign({ photos:[] }, j)), people:M.people });
     case 'jobStart': M.jobs.find(j => j.id === p.id).status = 'doing'; return ok({ ok:true });
     case 'jobFinish': { if ((p.photos || []).length < 2) return bad('กรุณาถ่ายรูปรายงานอย่างน้อย 2 รูป'); const j = M.jobs.find(x => x.id === p.id); j.status = 'done'; j.done_by = M.me.id; j.done_at = new Date().toISOString(); return ok({ ok:true }); }
-    case 'jobCreate': M.jobs.push({ id:'j' + Date.now(), task:p.task, task_text:p.taskText, zone:p.zone, plot:p.plot, assignees:p.to, by_emp:M.me.id, due:p.due, pri:p.pri, detail:p.detail, status:'todo' }); return ok({ ok:true });
+    case 'jobGroup': { const j = M.jobs.find(x => x.id === p.id); if (j) j.group_work = true; return ok({ ok:true }); }
+    case 'jobCreate': M.jobs.push({ id:'j' + Date.now(), task:p.task, task_text:p.taskText, zone:p.zone, plot:p.plot, assignees:p.to, by_emp:M.me.id, due:p.due, pri:p.pri, detail:p.detail, status:'todo' }); return ok({ ok:true, id:M.jobs[M.jobs.length - 1].id });
     case 'jobCancel': M.jobs.find(j => j.id === p.id).status = 'cancel'; return ok({ ok:true });
     case 'farmLog': M.logs.unshift({ id:'l' + Date.now(), d:bkkToday(), zone:p.zone, type:p.type, product:p.product === '__c' ? 'c:' + p.productName : p.product, qty:p.qty, unit:p.product === '__c' ? p.unit : (PRODUCTS.find(x => x[0] === p.product) || [])[2], note:p.note, photos:p.photos }); return ok({ ok:true });
     case 'farmMine': return ok({ rows:M.logs });
