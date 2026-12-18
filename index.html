@@ -535,6 +535,13 @@
   .calday{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 10px}.calday b{font-size:15px;color:var(--brand)}.calday span{font-size:12.5px;color:var(--muted)}
   .callegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
   .callegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  .dbar{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}.dbar::-webkit-scrollbar{display:none}
+  .dchip{flex:none;border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 11px;font-family:inherit;font-size:13px;color:var(--ink);cursor:pointer;--c:var(--brand)}
+  .dchip small{color:var(--muted);font-size:11px}.dchip.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}.dchip.on small{color:#fff;opacity:.85}
+  .dchip:not(.on)[style]{border-left:4px solid var(--c)}
+  .zpd{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+  .zpd-h{display:flex;align-items:center;justify-content:space-between}.zpd-s{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12.5px;color:var(--muted)}.zpd-s b{color:var(--ink)}
+  .lnk{border:none;background:none;color:var(--brand);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:4px 0}
   .ar-sum{display:flex;gap:6px;margin:4px 0 8px}.ar-sum span{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;color:var(--muted)}
   .ar-sum b{display:block;font-size:17px;color:var(--ink)}.ar-sum b.neg{color:var(--err)}
   .ar-list{padding:2px 10px}
@@ -647,6 +654,12 @@ const taskOpts = sel => GROUPS.map(([g, gn]) => `<optgroup label="${gn}">${TASKS
 const EVT = [['trip','ทัศนศึกษา / ดูงาน','🎒','#3D8A60'],['villa','ผู้เข้าพัก Villa','🏡','#B9853A'],['camp','ลานกางเต็นท์','⛺','#4F7CA8'],['event','จัดเลี้ยง / อีเวนต์คาเฟ่','🎉','#B0577A'],['train','ประชุม / อบรม','📚','#6B7A72'],['other','อื่น ๆ','📌','#8A6FB0']];
 const EV = k => EVT.find(e => e[0] === k) || EVT[5];
 const DEPTS = ['ฝ่ายบริการ','ฝ่ายสนับสนุน','ฝ่ายปศุสัตว์','ฝ่ายเกษตร'];
+const plotChips = (id, plots, sel = []) => `<div class="pchips" id="${id}">${plots.map(p => `<label class="pchip"><input type="checkbox" value="${esc(p)}"${sel.includes(p) ? ' checked' : ''}><span>${esc(p)}</span></label>`).join('')}</div>`;
+const plotVal = id => { const b = $(id); return b ? [...b.querySelectorAll('input:checked')].map(i => i.value).join(', ') : ''; };
+const plotsOf = v => String(v || '').split(', ').filter(Boolean);
+const deptBar = list => { const ds = ['ผู้บริหาร', ...DEPTS].filter(d => list.some(x => x === d)); const cur = S.attDept || ''; return ds.length > 1 ? `<div class="dbar">${['', ...ds].map(d => `<button class="dchip${d === cur ? ' on' : ''}" data-dept="${esc(d)}"${d ? ` style="--c:${deptC(d)}"` : ''}>${d ? esc(d.replace('ฝ่าย', '')) : 'ทุกฝ่าย'} <small>${d ? list.filter(x => x === d).length : list.length}</small></button>`).join('')}</div>` : ''; };
+const bindDept = () => document.querySelectorAll('[data-dept]').forEach(b => b.onclick = () => { S.attDept = b.dataset.dept; render(); });
+const inDept = d => !S.attDept || d === S.attDept;
 const DEPT_C = { 'ฝ่ายบริการ':'#2F6FC4', 'ฝ่ายสนับสนุน':'#8456C2', 'ฝ่ายปศุสัตว์':'#C46A1F', 'ฝ่ายเกษตร':'#2E8545', 'ผู้บริหาร':'#4D5560' }, deptC = d => DEPT_C[d] || '#7A7F87';
 const ROLES = { employee:'พนักงาน', head:'หัวหน้าฝ่าย', hr:'ผู้จัดการ', owner:'ผู้บริหาร' };
 
@@ -725,7 +738,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612182141';
+const APP_VER = '202612182218';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -780,7 +793,7 @@ function nav(){
   $('nav').className = 'nav show'; $('nav').style.gridTemplateColumns = `repeat(${items.length},1fr)`;
   $('nav').innerHTML = items.map(([k, i, l]) => `<button class="${cur === k ? 'on' : ''}" data-go="${k}"><span class="i">${i}</span>${l}${k === 'notifs' && S.unread ? `<span class="dot">${S.unread}</span>` : ''}${k === 'admin' && pendTotal() ? `<span class="dot">${pendTotal()}</span>` : ''}</button>`).join('');
 }
-function go(s){ if (s.startsWith('req-')){ S.reqType = s.slice(4); s = 'req'; } if (s === S.screen && s === 'a-attm') S.attEmp = null; if (s === S.screen && s === 'a-pay') S.payEdit = null; if (s === 'a-zones' && S.screen !== 'a-zones') S.zEdit = null; S.prev = S.screen; S.screen = s; render(); window.scrollTo(0, 0); }
+function go(s){ if (s.startsWith('req-')){ S.reqType = s.slice(4); s = 'req'; } if (s === S.screen && s === 'a-attm') S.attEmp = null; if (s === 'a-attm' && S.screen !== 'a-att' && S.screen !== 'a-attm'){ S.attEmp = null; S.attBack = null; } if (s !== 'a-attm') S.attBack = null; if (s === S.screen && s === 'a-pay') S.payEdit = null; if (s === 'a-zones' && S.screen !== 'a-zones') S.zEdit = null; S.prev = S.screen; S.screen = s; render(); window.scrollTo(0, 0); }
 const top = (t, back) => `<div class="topbar"><button class="back" data-go="${back || (NAV_OF(S.screen) === 'hr' ? 'hr' : 'home')}" aria-label="ย้อนกลับ">‹</button><h2>${t}</h2></div>`;
 async function render(){
   nav(); $('app').className = '';
@@ -1008,7 +1021,7 @@ function farmForm(k, o = {}){
     <div${hide}><label>พื้นที่</label><select class="sm" id="${k}Zone">${ZONES_ARR().map(z => `<option value="${z[0]}"${z[0] === o.zone ? ' selected' : ''}>${z[1]}</option>`).join('')}</select></div>
     <div${hide}><label>งาน</label><select class="sm" id="${k}Type">${taskOpts(o.type || 'mow')}</select></div>
     <div class="w2" id="${k}TaskW"${hide}><label>ระบุงาน *</label><input class="sm" id="${k}Task" maxlength="80" value="${esc(o.task || '')}" placeholder="เช่น ทาสีโรงเรือน"></div>
-    <div id="${k}PlotW"${hide}><label>พื้นที่ย่อย</label><select class="sm" id="${k}Plot" data-v="${esc(o.plot || '')}"></select></div>
+    <div class="w2" id="${k}PlotW"${hide}><label>พื้นที่ย่อย <span class="mut">(ติ๊กได้หลายแปลง · ไม่ติ๊ก = ทั้งโซน)</span></label><div id="${k}PlotBox" data-v="${esc(o.plot || '')}"></div></div>
     <div id="${k}ProdW"><label>ผลผลิต / พืช</label><select class="sm" id="${k}Prod"></select></div>
     <div id="${k}PnW" class="w2"><div class="two"><div><label>ชื่อผลผลิต / พืช *</label><input class="sm" id="${k}Pname" maxlength="40" placeholder="เช่น ฟักข้าว"></div><div><label>หน่วย</label><input class="sm" id="${k}Punit" maxlength="12" value="กก."></div></div></div>
     <div id="${k}QtyW"><label>จำนวนที่ได้ (<span id="${k}Unit"></span>) *</label><input class="sm" type="number" min="0" step="0.1" inputmode="decimal" id="${k}Qty" placeholder="0"></div>
@@ -1019,8 +1032,8 @@ function farmForm(k, o = {}){
 }
 function farmSync(k, o = {}){
   const type = $(k + 'Type').value, zone = $(k + 'Zone').value, t = TK(type), prod = $(k + 'Prod');
-  const plot = $(k + 'Plot'), zp = zoneOf(zone).plots || [];
-  if (plot.dataset.zone !== zone){ plot.innerHTML = `<option value="">ทั้งโซน</option>${zp.map(p => `<option${p === plot.dataset.v ? ' selected' : ''}>${esc(p)}</option>`).join('')}`; plot.dataset.zone = zone; }
+  const plot = $(k + 'PlotBox'), zp = zoneOf(zone).plots || [];
+  if (plot.dataset.zone !== zone){ plot.innerHTML = plotChips(k + 'Plot', zp, plot.dataset.zone ? [] : plotsOf(plot.dataset.v)); plot.dataset.zone = zone; }
   if (prod.dataset.zone !== zone){ const pre = zoneOf(zone).prods || []; prod.innerHTML = [...pre, ...PRODUCTS.map(p => p[0]).filter(x => !pre.includes(x))].map(x => `<option value="${x}">${PI(x)} ${PN(x)}</option>`).join('') + '<option value="__c">✏️ อื่น ๆ (พิมพ์เอง)</option>'; prod.dataset.zone = zone; }
   if (t.prod) prod.value = t.prod;
   const showProd = t.kind === 'plant' || t.kind === 'harvest', custom = showProd && prod.value === '__c';
@@ -1040,7 +1053,7 @@ function bindFarm(k, o = {}){
 }
 function farmVals(k, o = {}){
   const type = $(k + 'Type').value, t = TK(type), photos = phList(k).slice();
-  const v = { type, zone:$(k + 'Zone').value, plot:$(k + 'Plot').value, taskText:$(k + 'Task').value.trim(), product:t.prod || $(k + 'Prod').value, productName:$(k + 'Pname').value.trim(), unit:$(k + 'Punit').value.trim(), qty:$(k + 'Qty').value, note:$(k + 'Note').value.trim(), photos };
+  const v = { type, zone:$(k + 'Zone').value, plot:plotVal(k + 'Plot'), taskText:$(k + 'Task').value.trim(), product:t.prod || $(k + 'Prod').value, productName:$(k + 'Pname').value.trim(), unit:$(k + 'Punit').value.trim(), qty:$(k + 'Qty').value, note:$(k + 'Note').value.trim(), photos };
   if (type === 'other' && !v.taskText) throw new Error('กรุณาระบุว่าเป็นงานอะไร');
   if ((t.kind === 'plant' || t.kind === 'harvest') && v.product === '__c' && !v.productName) throw new Error('กรุณาพิมพ์ชื่อผลผลิต / พืช');
   if (t.kind === 'harvest' && !(+v.qty > 0)) throw new Error('กรุณาใส่จำนวนผลผลิตที่ได้');
@@ -1083,9 +1096,9 @@ const V = {
     return top('งานในฟาร์ม', 'home') + (open.length ? open.map(card).join('') : '<div class="empty">ไม่มีงานค้าง 🎉</div>') + (done.length ? `<div class="sec-title" style="margin-top:14px">ทำเสร็จล่าสุด</div>${done.map(card).join('')}` : '');
   },
   async farm(){
-    const M = await api('farmMine'), z = S.farmZone || { 'ฝ่ายปศุสัตว์':'D', 'ฝ่ายบริการ':'A' }[S.me.dept] || 'F'; S.farmZone = null;
+    const M = await api('farmMine'), z = S.farmZone || { 'ฝ่ายปศุสัตว์':'D', 'ฝ่ายบริการ':'A' }[S.me.dept] || 'F', fp = S.farmPlots || ''; S.farmZone = null; S.farmPlots = null;
     return top('บันทึกงานฟาร์ม', 'home') + `<div class="mut" style="margin:-8px 0 12px">ตัดหญ้า ปลูก เก็บเกี่ยว และผลผลิตที่ได้ในแต่ละโซน</div>
-      <div class="card">${farmForm('mf', { zone:z })}<button class="btn btn-primary" id="mfSave">บันทึกงาน</button></div>
+      <div class="card">${farmForm('mf', { zone:z, plot:fp })}<button class="btn btn-primary" id="mfSave">บันทึกงาน</button></div>
       <div class="sec-title">ที่ฉันบันทึกล่าสุด</div><div class="card" style="padding:2px 14px">${M.rows.length ? M.rows.map(l => `<div class="li"><div class="ic">${TK(l.type).ic}</div><div class="tx"><b>${esc(l.type === 'other' && l.task_text ? l.task_text : TK(l.type).n)}</b> · ${esc(ZN(l.zone))}${l.plot ? ' · ' + esc(l.plot) : ''}<div class="sub">${thD(l.d)}${l.product ? ' · ' + PI(l.product) + ' ' + esc(PN(l.product)) : ''}${l.qty ? ` · <b>${fmt(l.qty)} ${esc(l.unit)}</b>` : ''}${l.note ? ' · ' + esc(l.note) : ''}</div>${strip(l.photos)}</div></div>`).join('') : '<div class="empty">ยังไม่มีรายการ</div>'}</div>`;
   },
   async mowst(){
@@ -1250,16 +1263,29 @@ const V = {
       <div class="card" style="padding:2px 14px">${zoneList().map(z => `<div class="li" data-zone="${z.id}" style="cursor:pointer"><div class="ic">${z.id === 'R' ? '🌾' : z.id === 'U' ? '≈' : z.id}</div><div class="tx"><b>${esc(z.name)}</b><div class="sub">${esc(z.desc)}${z.size ? ' · ' + esc(z.size) : ''}</div></div><span class="mut">›</span></div>`).join('')}</div>`;
   },
   async zone(){
-    const z = zoneOf(S.zoneId), y = +bkkToday().slice(0, 4), P = PP();
+    const z = zoneOf(S.zoneId), y = +bkkToday().slice(0, 4), P = PP(), pinfo = z.pinfo || {};
     const [M, L] = await Promise.all([api('mowStatus'), P.yield ? api('farmZone', { zone:z.id, year:y }) : Promise.resolve({ rows:[] })]);
     const mows = M.rows.filter(r => r.zone === z.id), last = mows.reduce((a, r) => !a || r.last > a ? r.last : a, null);
-    const prod = {}; L.rows.forEach(l => { if (l.qty) { const k = l.product; prod[k] = prod[k] || [0, l.unit]; prod[k][0] += +l.qty; } });
+    const mowOf = p => mows.filter(r => plotsOf(r.plot).includes(p)).reduce((a, r) => !a || r.last > a ? r.last : a, null);
+    if (S.zSelZone !== z.id){ S.zSel = []; S.zSelZone = z.id; S.zAdd = false; S.zEditP = null; }
+    const sel = (S.zSel || []).filter(p => z.plots.includes(p)), hit = l => !sel.length || plotsOf(l.plot).some(p => sel.includes(p));
+    const rows = L.rows.filter(hit);
+    const prod = {}; rows.forEach(l => { if (l.qty) { const k = l.product; prod[k] = prod[k] || [0, l.unit]; prod[k][0] += +l.qty; } });
+    const cnt = p => L.rows.filter(l => plotsOf(l.plot).includes(p)).length;
+    const detail = p => { const m = mowOf(p); return `<div class="zpd"><div class="zpd-h"><b>📍 ${esc(p)}</b>${P.settings ? `<button class="lnk" data-zpedit="${esc(p)}">✏️ แก้ไข</button>` : ''}</div>
+      ${S.zEditP === p ? `<div class="fgrid2" style="margin-top:6px"><div class="w2"><label>ชื่อพื้นที่ย่อย</label><input class="sm" id="zpName" maxlength="40" value="${esc(p)}"></div><div class="w2"><label>รายละเอียด</label><textarea class="sm" id="zpDesc" rows="2" maxlength="200" placeholder="เช่น ขนาด, สิ่งที่ปลูก, ข้อควรระวัง">${esc(pinfo[p] || '')}</textarea></div></div>
+        <div class="msg" id="zpMsg"></div><div class="row"><button class="small-btn" id="zpSave">บันทึก</button><button class="small-btn sec" data-zpedit="">ยกเลิก</button><button class="small-btn sec" id="zpDel" style="margin-left:auto;color:var(--err)">${S.zDelOk ? 'ยืนยันลบ' : '🗑 ลบพื้นที่ย่อยนี้'}</button></div>`
+      : `<div class="mut" style="margin-top:2px">${pinfo[p] ? esc(pinfo[p]) : 'ยังไม่มีรายละเอียด'}</div><div class="zpd-s"><span>✂️ ตัดหญ้าล่าสุด <b>${m ? `${thD(m)} (${-daysTo(m)} วัน)` : '-'}</b></span>${P.yield ? `<span>📝 งานปีนี้ <b>${cnt(p)}</b> รายการ</span>` : ''}</div>`}</div>`; };
     return top(esc(z.name), 'zones') + `<div class="card"><div class="mut">${esc(z.desc || '-')}</div>
         <div class="fstats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div>ขนาดพื้นที่<b>${esc(z.size || '-')}</b></div><div>ตัดหญ้าล่าสุด<b>${last ? `${thD(last)} <span class="mut">(${-daysTo(last)} วัน)</span>` : '-'}</b></div></div>
-        ${z.plots.length ? `<div class="sec-title" style="margin-top:12px">พื้นที่ย่อย (${z.plots.length})</div><div class="pchips">${z.plots.map(p => { const m = mows.find(r => r.plot === p); return `<span class="pchip"><span>${esc(p)}${m ? `<small>ตัดหญ้า ${thD(m.last)}</small>` : ''}</span></span>`; }).join('')}</div>` : ''}
+        <div class="sec-title" style="margin-top:12px">พื้นที่ย่อย (${z.plots.length})${z.plots.length ? ' <span class="mut" style="font-weight:400;font-size:12px">· ติ๊กเพื่อดูรายละเอียด / บันทึกงาน</span>' : ''}</div>
+        ${z.plots.length ? `<div class="pchips">${z.plots.map(p => `<label class="pchip"><input type="checkbox" data-zp="${esc(p)}"${sel.includes(p) ? ' checked' : ''}><span>${sel.includes(p) ? '✓ ' : ''}${esc(p)}${mowOf(p) ? `<small>ตัดหญ้า ${thD(mowOf(p))}</small>` : ''}</span></label>`).join('')}</div>` : '<div class="mut">ยังไม่มีพื้นที่ย่อย</div>'}
+        ${sel.map(detail).join('')}
+        ${P.settings ? (S.zAdd ? `<div class="zpd"><b>➕ เพิ่มพื้นที่ย่อย</b><div class="fgrid2" style="margin-top:6px"><div class="w2"><label>ชื่อพื้นที่ย่อย *</label><input class="sm" id="zpName" maxlength="40" placeholder="เช่น แปลงหญ้า 5"></div><div class="w2"><label>รายละเอียด</label><textarea class="sm" id="zpDesc" rows="2" maxlength="200" placeholder="เช่น ขนาด, สิ่งที่ปลูก, ข้อควรระวัง"></textarea></div></div><div class="msg" id="zpMsg"></div><div class="row"><button class="small-btn" id="zpSave">เพิ่ม</button><button class="small-btn sec" id="zpAddX">ยกเลิก</button></div></div>`
+          : `<button class="lnk" id="zpAdd" style="margin-top:10px">➕ เพิ่มพื้นที่ย่อย</button>`) : ''}
         ${Object.keys(prod).length ? `<div class="fprod">${Object.entries(prod).map(([k, [q, u]]) => `<span>${PI(k)} ${esc(PN(k))} <b>${fmt(q)}</b> ${esc(u)}</span>`).join('')}</div>` : ''}</div>
-      <button class="btn btn-primary" data-farmzone="${z.id}">🌾 บันทึกงานในพื้นที่นี้</button>
-      ${P.yield ? `<div class="sec-title" style="margin-top:18px">ประวัติงานปี ${y + 543}</div><div class="card" style="padding:2px 14px">${L.rows.length ? L.rows.slice(0, 40).map(l => `<div class="li"><div class="ic">${TK(l.type).ic}</div><div class="tx"><b>${esc(l.type === 'other' && l.task_text ? l.task_text : TK(l.type).n)}</b>${l.plot ? ' · ' + esc(l.plot) : ''}<div class="sub">${thD(l.d)} · ${esc(l.nick || l.name)}${l.product ? ' · ' + esc(PN(l.product)) : ''}${l.qty ? ` <b>${fmt(l.qty)} ${esc(l.unit)}</b>` : ''}${l.note ? ' · ' + esc(l.note) : ''}</div>${strip(l.photos)}</div></div>`).join('') : '<div class="empty">ยังไม่มีบันทึก</div>'}</div>` : ''}`;
+      <button class="btn btn-primary" data-farmzone="${z.id}">🌾 บันทึกงาน${sel.length ? 'ใน ' + esc(sel.join(', ')) : 'ในพื้นที่นี้'}</button>
+      ${P.yield ? `<div class="sec-title" style="margin-top:18px">ประวัติงานปี ${y + 543}${sel.length ? ' · ' + esc(sel.join(', ')) : ''}</div><div class="card" style="padding:2px 14px">${rows.length ? rows.slice(0, 40).map(l => `<div class="li"><div class="ic">${TK(l.type).ic}</div><div class="tx"><b>${esc(l.type === 'other' && l.task_text ? l.task_text : TK(l.type).n)}</b>${l.plot ? ' · ' + esc(l.plot) : ''}<div class="sub">${thD(l.d)} · ${esc(l.nick || l.name)}${l.product ? ' · ' + esc(PN(l.product)) : ''}${l.qty ? ` <b>${fmt(l.qty)} ${esc(l.unit)}</b>` : ''}${l.note ? ' · ' + esc(l.note) : ''}</div>${strip(l.photos)}</div></div>`).join('') : '<div class="empty">ยังไม่มีบันทึก</div>'}</div>` : ''}`;
   },
   async 'a-zones'(){
     const list = S.zEdit || (S.zEdit = JSON.parse(JSON.stringify(zoneList())));
@@ -1291,14 +1317,14 @@ const V = {
     const sel = S.attEmp && sum.find(x => x.e.id === S.attEmp);
     if (sel){
       const rs = R.rows.filter(r => r.emp_id === sel.e.id), ds = [...new Set(rs.map(r => r.d))].sort();
-      return top(esc(sel.e.nick || sel.e.name), 'a-attm') + `<div class="mut" style="margin:-8px 0 12px">${esc(sel.e.name)} · ${esc(sel.e.dept)} · ${monthTH(m)}</div>
+      return top(esc(sel.e.nick || sel.e.name), S.attBack || 'a-attm') + `<div class="mut" style="margin:-8px 0 12px">${esc(sel.e.name)} · ${esc(sel.e.dept)} · ${monthTH(m)}</div>
         <div class="jstats"><div class="jst"><b>${sel.days}</b><span>วันมาทำงาน</span></div><div class="jst${sel.late ? ' bad' : ''}"><b>${sel.late}</b><span>มาสาย</span></div><div class="jst"><b>${sel.off}</b><span>นอกสถานที่</span></div><div class="jst"><b>${fmt(sel.lv)}</b><span>วันลา</span></div></div>
         <div class="card" style="padding:2px 14px">${ds.length ? ds.map(d => { const i = rs.find(r => r.d === d && r.kind === 'in'), o = rs.find(r => r.d === d && r.kind === 'out'), lt = i && bkkMin(i.at) > lim; return `<div class="li"><div class="ic">${i && i.mode === 'offsite' ? '🚗' : '🏡'}</div><div class="tx"><b>${thD(d)}</b>${lt ? ' <span class="st no">สาย</span>' : ''}<div class="sub">${i && i.mode === 'offsite' ? 'นอกสถานที่ · ' + esc(i.place || '') : 'ในสถานที่'}${i && i.distance_m != null ? ` · ${fmt(i.distance_m)} ม.` : ''}</div></div><span class="mut">เข้า ${i ? hm(i.at) : '--:--'} · ออก ${o ? hm(o.at) : '<b style="color:var(--err)">ไม่ได้ลง</b>'}</span></div>`; }).join('') : '<div class="empty">ไม่มีการลงเวลาในเดือนนี้</div>'}</div>
         ${R.leave.filter(l => l.emp_id === sel.e.id).length ? `<div class="sec-title">วันลา</div><div class="card" style="padding:2px 14px">${R.leave.filter(l => l.emp_id === sel.e.id).map(l => `<div class="li"><div class="ic">📝</div><div class="tx"><b>${LEAVE_TH[l.sub] || 'ลา'} ${fmt(l.days)} วัน</b><div class="sub">${thD(l.f)}${l.t !== l.f ? ' – ' + thD(l.t) : ''}</div></div></div>`).join('')}</div>` : ''}`;
     }
     return top('รายงานเข้า-ออกงานรายเดือน', 'admin') + `<div class="field"><input class="in" type="month" id="attMonth" value="${m}" max="${bkkToday().slice(0, 7)}"></div>
-      <div class="mut" style="margin:-6px 0 10px">นับมาสายเมื่อเข้างานหลัง ${esc(w.start || '08:00')} + ${+w.graceMin || 15} นาที · กดชื่อเพื่อดูรายวัน</div>
-      <div class="card" style="padding:4px 10px"><div class="tblwrap"><table><thead><tr><th>พนักงาน</th><th class="num">มา</th><th class="num">สาย</th><th class="num">นอก</th><th class="num">ไม่ลงออก</th><th class="num">ลา</th></tr></thead><tbody>${sum.map(x => `<tr data-attemp="${x.e.id}" style="cursor:pointer"><td><b>${esc(x.e.nick || x.e.name)}</b><div class="mut">${esc(x.e.dept)}</div></td><td class="num">${x.days}</td><td class="num"${x.late ? ' style="color:var(--err)"' : ''}>${x.late}</td><td class="num">${x.off}</td><td class="num"${x.noOut ? ' style="color:var(--err)"' : ''}>${x.noOut}</td><td class="num">${fmt(x.lv)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      ${deptBar(sum.map(x => x.e.dept))}<div class="mut" style="margin:-6px 0 10px">นับมาสายเมื่อเข้างานหลัง ${esc(w.start || '08:00')} + ${+w.graceMin || 15} นาที · กดชื่อเพื่อดูรายวัน</div>
+      <div class="card" style="padding:4px 10px"><div class="tblwrap"><table><thead><tr><th>พนักงาน</th><th class="num">มา</th><th class="num">สาย</th><th class="num">นอก</th><th class="num">ไม่ลงออก</th><th class="num">ลา</th></tr></thead><tbody>${sum.filter(x => inDept(x.e.dept)).map(x => `<tr data-attemp="${x.e.id}" style="cursor:pointer"><td><b>${esc(x.e.nick || x.e.name)}</b><div><span class="dtag" style="--c:${deptC(x.e.dept)}">${esc(x.e.dept)}</span></div></td><td class="num">${x.days}</td><td class="num"${x.late ? ' style="color:var(--err)"' : ''}>${x.late}</td><td class="num">${x.off}</td><td class="num"${x.noOut ? ' style="color:var(--err)"' : ''}>${x.noOut}</td><td class="num">${fmt(x.lv)}</td></tr>`).join('')}</tbody></table></div></div>`;
   },
   // ----- payroll -----
   async 'a-pay'(){
@@ -1470,7 +1496,7 @@ const V = {
         <div><label>พื้นที่</label><select class="sm" id="jbZone">${ZONES_ARR().map(z => `<option value="${z[0]}">${z[1]}</option>`).join('')}</select></div>
         <div><label>งาน</label><select class="sm" id="jbType">${taskOpts('mow')}</select></div>
         <div class="w2" id="jbTaskW" style="display:none"><label>ระบุงาน *</label><input class="sm" id="jbTask" maxlength="80"></div>
-        <div id="jbPlotW" style="display:none"><label>พื้นที่ย่อย</label><select class="sm" id="jbPlot"></select></div>
+        <div class="w2" id="jbPlotW" style="display:none"><label>พื้นที่ย่อย <span class="mut">(ติ๊กได้หลายแปลง · ไม่ติ๊ก = ทั้งโซน)</span></label><div id="jbPlotBox"></div></div>
         <div><label>กำหนดเสร็จ</label><input class="sm" type="date" id="jbDue" value="${bkkToday()}" min="${bkkToday()}"></div>
         <div><label>ความเร่งด่วน</label><select class="sm" id="jbPri"><option value="normal">ปกติ</option><option value="urgent">🚨 ด่วน</option></select></div>
         <div class="w2"><label>มอบหมายให้ * (เลือกได้หลายคน)</label><div class="pchips">${team.map(e => `<label class="pchip"><input type="checkbox" value="${e.id}" data-jto><span>${esc(e.nick || e.name)}<small>${esc(e.dept)}</small></span></label>`).join('') || '<span class="mut">ยังไม่มีพนักงาน</span>'}</div></div>
@@ -1498,8 +1524,9 @@ const V = {
     const ids = [...new Set([...R.staff.map(e => e.id), ...Object.keys(by)])];
     const info = Object.fromEntries(R.staff.map(e => [e.id, e]));
     R.rows.forEach(r => { if (!info[r.emp_id]) info[r.emp_id] = { id:r.emp_id, name:r.name, nick:r.nick, dept:r.dept }; });
-    const came = ids.filter(id => by[id]).sort((a, b) => (by[a].find(r => r.kind === 'in') || by[a][0]).at < (by[b].find(r => r.kind === 'in') || by[b][0]).at ? -1 : 1);
-    const miss = R.staff.filter(e => !by[e.id]);
+    const came0 = ids.filter(id => by[id]).sort((a, b) => (by[a].find(r => r.kind === 'in') || by[a][0]).at < (by[b].find(r => r.kind === 'in') || by[b][0]).at ? -1 : 1);
+    const allDepts = ids.map(id => info[id].dept);
+    const came = came0.filter(id => inDept(info[id].dept)), miss = R.staff.filter(e => !by[e.id] && inDept(e.dept)), staffN = R.staff.filter(e => inDept(e.dept)).length;
     const loc = r => r ? (r.mode === 'offsite' ? `🚗 ${esc(r.place || 'นอกสถานที่')}` : `📍 ฟาร์ม${r.distance_m != null ? ` ${fmt(r.distance_m)} ม.` : ''}`) : '';
     const late = ids => ids.filter(id => { const i = by[id].find(r => r.kind === 'in'); return i && bkkMin(i.at) > lim; }).length;
     const row = id => { const e = info[id], rs = by[id], i = rs.find(r => r.kind === 'in'), o = rs.find(r => r.kind === 'out'), isLate = i && bkkMin(i.at) > lim;
@@ -1511,7 +1538,7 @@ const V = {
       </div>`; };
     return top('การลงเวลารายวัน', 'admin') + `
       <div class="lg-bar"><input class="sm" type="date" id="attDate" value="${d}" max="${bkkToday()}" style="flex:1"><input class="sm" id="attQ" placeholder="🔍 ค้นหาชื่อ / ฝ่าย" style="flex:1.3"></div>
-      <div class="ar-sum"><span>มา <b>${came.length}</b></span><span>สาย <b class="${late(came) ? 'neg' : ''}">${late(came)}</b></span><span>ยังไม่ลงเวลา <b class="${miss.length ? 'neg' : ''}">${miss.length}</b></span><span>ทั้งหมด <b>${R.staff.length}</b></span></div>
+      <div class="ar-sum"><span>มา <b>${came.length}</b></span><span>สาย <b class="${late(came) ? 'neg' : ''}">${late(came)}</b></span><span>ยังไม่ลงเวลา <b class="${miss.length ? 'neg' : ''}">${miss.length}</b></span><span>ทั้งหมด <b>${staffN}</b></span></div>${deptBar(allDepts)}
       <div class="mut" style="font-size:12px;margin:0 2px 6px">${thDL(d)} · เข้างานก่อน ${esc(w.start || '08:00')} น. (ผ่อนผัน ${+w.graceMin || 15} นาที) · กดชื่อเพื่อดูรายเดือนของคนนั้น</div>
       ${came.length ? `<div class="card ar-list">${came.map(row).join('')}</div>` : '<div class="empty">ยังไม่มีคนลงเวลา</div>'}
       ${miss.length ? `<div class="sec-title" style="margin-top:14px">ยังไม่ลงเวลา (${miss.length})</div><div class="chips">${miss.map(e => `<button class="chipb" data-attp="${e.id}" data-q="${esc(((e.nick || '') + ' ' + e.name + ' ' + e.dept).toLowerCase())}">${esc(e.nick || e.name)}</button>`).join('')}</div>` : ''}`;
@@ -1540,9 +1567,11 @@ const V = {
         <div><label>ค่าแรงรายวัน (บาท)</label><input class="sm" type="number" id="efRate" value="${e.daily_rate || 0}"></div>
         <div><label>ภาษี</label><select class="sm" id="efTax"><option value="auto"${e.tax_mode === 'auto' || !e.tax_mode ? ' selected' : ''}>คำนวณตามขั้นบันได</option><option value="wht3"${e.tax_mode === 'wht3' ? ' selected' : ''}>หัก ณ ที่จ่าย 3%</option><option value="none"${e.tax_mode === 'none' ? ' selected' : ''}>ไม่หัก</option></select></div>
         <div><label class="chk" style="margin-top:26px"><input type="checkbox" id="efSso"${e.sso !== false ? ' checked' : ''}> หักประกันสังคม 5%</label></div>` : ''}</div>
-        <label class="chk"><input type="checkbox" id="efActive"${e.active ? ' checked' : ''}> ยังทำงานอยู่</label>${e.linked ? '<label class="chk"><input type="checkbox" id="efUnlink"> ยกเลิกการผูก LINE (ให้ลงทะเบียนใหม่)</label>' : ''}
-        <div class="msg" id="efMsg"></div><div class="row"><button class="small-btn" id="efSave">บันทึก</button><button class="small-btn sec" data-edit="">ยกเลิก</button></div></div>` : '') +
-      `<div class="card" style="padding:2px 14px">${R.rows.map(x => `<div class="li"${owner ? ` data-edit="${x.id}" style="cursor:pointer"` : ''}><div class="ic">${x.linked ? '✅' : '⏳'}</div><div class="tx"><b>${esc(x.name)}</b>${x.nick ? ` <span class="mut">(${esc(x.nick)})</span>` : ''}<div class="sub">${esc(x.id)} · ${esc(x.position)} · ${esc(x.dept)} · ${ROLES[x.role]}${x.active ? '' : ' · ลาออก'}</div></div><span class="pill ${x.linked ? 'y' : 'n'}">${x.linked ? 'ใช้งานแล้ว' : 'ยังไม่ลงทะเบียน'}</span></div>`).join('')}</div>`;
+        <label class="chk"><input type="checkbox" id="efActive"${e.active ? ' checked' : ''}> ยังทำงานอยู่ <span class="mut">(เอาติ๊กออก = ลบออกจากระบบ)</span></label>${e.linked ? '<label class="chk"><input type="checkbox" id="efUnlink"> ยกเลิกการผูก LINE (ให้ลงทะเบียนใหม่)</label>' : ''}
+        <div class="msg" id="efMsg"></div><div class="row"><button class="small-btn" id="efSave">บันทึก</button><button class="small-btn sec" data-edit="">ยกเลิก</button>${ed !== 'new' && e.active && e.id !== S.me.id ? `<button class="small-btn sec" id="efDel" style="margin-left:auto;color:var(--err)">🗑 ลบออก</button>` : ''}</div>
+        ${ed !== 'new' && e.active ? '<div class="mut" style="font-size:12px;margin-top:6px">ลบออก = ไม่แสดงในรายชื่อ การลงเวลา และเงินเดือนอีก · เข้าแอปไม่ได้ · ประวัติเดิมยังเก็บไว้ กู้คืนได้</div>' : ''}</div>` : '') +
+      deptBar(R.rows.filter(x => x.active).map(x => x.dept)) + `<div class="card" style="padding:2px 14px">${R.rows.filter(x => x.active && inDept(x.dept)).map(x => `<div class="li"${owner ? ` data-edit="${x.id}" style="cursor:pointer"` : ''}><div class="ic">${x.linked ? '✅' : '⏳'}</div><div class="tx"><b>${esc(x.name)}</b>${x.nick ? ` <span class="mut">(${esc(x.nick)})</span>` : ''}<div class="sub">${esc(x.id)} · ${esc(x.position)} · ${esc(x.dept)} · ${ROLES[x.role]}${x.active ? '' : ' · ลาออก'}</div></div><span class="pill ${x.linked ? 'y' : 'n'}">${x.linked ? 'ใช้งานแล้ว' : 'ยังไม่ลงทะเบียน'}</span></div>`).join('') || '<div class="empty">ไม่มีพนักงานในฝ่ายนี้</div>'}</div>
+      ${R.rows.some(x => !x.active) ? `<details class="card" style="padding:10px 14px;margin-top:12px"${S.showGone ? ' open' : ''} id="goneBox"><summary class="mut" style="cursor:pointer">พนักงานที่ลบออกแล้ว (${R.rows.filter(x => !x.active).length}) · กดเพื่อกู้คืน</summary>${R.rows.filter(x => !x.active).map(x => `<div class="li"${owner ? ` data-edit="${x.id}" style="cursor:pointer;opacity:.7"` : ''}><div class="ic">🗑</div><div class="tx"><b>${esc(x.name)}</b>${x.nick ? ` <span class="mut">(${esc(x.nick)})</span>` : ''}<div class="sub">${esc(x.id)} · ${esc(x.dept)}</div></div></div>`).join('')}</details>` : ''}`;
   },
   async 'a-office'(){
     const o = (S.settings || {}).office || {};
@@ -1662,7 +1691,21 @@ AFTER.holidays = () => {
 };
 AFTER.slip = () => { const s = $('slipM'); if (s) s.onchange = () => { S.slipMonth = s.value; render(); }; const r = $('slipRf'); if (r) r.onclick = () => render(); };
 AFTER.zones = () => document.querySelectorAll('[data-zone]').forEach(b => b.onclick = () => { S.zoneId = b.dataset.zone; go('zone'); });
-AFTER.zone = () => { const b = document.querySelector('[data-farmzone]'); if (b) b.onclick = () => { S.farmZone = b.dataset.farmzone; go('farm'); }; };
+AFTER.zone = () => {
+  const b = document.querySelector('[data-farmzone]'); if (b) b.onclick = () => { S.farmZone = b.dataset.farmzone; S.farmPlots = (S.zSel || []).join(', '); go('farm'); };
+  document.querySelectorAll('[data-zp]').forEach(c => c.onchange = () => { const p = c.dataset.zp; S.zSel = c.checked ? [...(S.zSel || []), p] : (S.zSel || []).filter(x => x !== p); S.zEditP = null; render(); });
+  document.querySelectorAll('[data-zpedit]').forEach(x => x.onclick = () => { S.zEditP = x.dataset.zpedit || null; S.zAdd = false; S.zDelOk = false; render(); });
+  const add = $('zpAdd'); if (add) add.onclick = () => { S.zAdd = true; S.zEditP = null; render(); };
+  const ax = $('zpAddX'); if (ax) ax.onclick = () => { S.zAdd = false; render(); };
+  const saveZones = async (fn, okMsg) => { const list = JSON.parse(JSON.stringify(zoneList())), z = list.find(x => x.id === zoneOf(S.zoneId).id); z.plots = z.plots || []; z.pinfo = z.pinfo || {}; fn(z); await api('zonesSave', { zones:list }); if (MOCK) S.settings = Object.assign({}, S.settings, { zones:list }); else { const r = await api('me'); S.settings = r.settings; } toast(okMsg); };
+  const sv = $('zpSave'); if (sv) sv.onclick = () => run(sv, async () => {
+    const name = $('zpName').value.trim().replace(/,/g, ' '), desc = $('zpDesc').value.trim(), old = S.zEditP;
+    if (!name) return flash('zpMsg', 'กรุณาใส่ชื่อพื้นที่ย่อย');
+    const z0 = zoneOf(S.zoneId); if (name !== old && (z0.plots || []).includes(name)) return flash('zpMsg', 'มีชื่อนี้อยู่แล้ว');
+    try { await saveZones(z => { if (old){ z.plots = z.plots.map(p => p === old ? name : p); delete z.pinfo[old]; } else z.plots.push(name); if (desc) z.pinfo[name] = desc; else delete z.pinfo[name]; }, old ? 'บันทึกแล้ว' : 'เพิ่มพื้นที่ย่อยแล้ว');
+      S.zSel = old ? S.zSel.map(p => p === old ? name : p) : [...(S.zSel || []), name]; S.zAdd = false; S.zEditP = null; render(); } catch (err){ flash('zpMsg', err.message); } });
+  const dl = $('zpDel'); if (dl) dl.onclick = () => { if (!S.zDelOk){ S.zDelOk = true; dl.textContent = 'ยืนยันลบ'; return; } run(dl, async () => { const old = S.zEditP; try { await saveZones(z => { z.plots = z.plots.filter(p => p !== old); delete z.pinfo[old]; }, 'ลบพื้นที่ย่อยแล้ว'); S.zSel = S.zSel.filter(p => p !== old); S.zEditP = null; S.zDelOk = false; render(); } catch (err){ flash('zpMsg', err.message); } }); };
+};
 AFTER['a-zones'] = () => {
   document.querySelectorAll('[data-zf]').forEach(el => el.oninput = () => { const [i, k] = el.dataset.zf.split(':'); S.zEdit[+i][k] = k === 'plots' ? el.value.split(/[,\n]/).map(x => x.trim()).filter(Boolean) : el.value; });
   $('zSave').onclick = e => run(e.target, async () => { try { await api('zonesSave', { zones:S.zEdit }); const r = await api('me'); S.settings = r.settings; S.zEdit = null; flash('zMsg', 'บันทึกพื้นที่ฟาร์มแล้ว', true); } catch (err){ flash('zMsg', err.message); } });
@@ -1670,6 +1713,7 @@ AFTER['a-zones'] = () => {
 AFTER['a-daily'] = () => { $('dayDate').onchange = () => { S.dayDate = $('dayDate').value; render(); }; };
 AFTER['a-attm'] = () => {
   const mi = $('attMonth'); if (mi) mi.onchange = () => { S.attMonth = mi.value; render(); };
+  bindDept();
   document.querySelectorAll('[data-attemp]').forEach(r => r.onclick = () => { S.attEmp = r.dataset.attemp; render(); window.scrollTo(0, 0); });
 };
 AFTER['a-pay'] = () => {
@@ -1709,14 +1753,14 @@ AFTER.calnew = () => {
   });
 };
 AFTER['a-jobs'] = () => {
-  const sync = () => { const zp = zoneOf($('jbZone').value).plots || []; $('jbTaskW').style.display = $('jbType').value === 'other' ? '' : 'none'; $('jbPlotW').style.display = zp.length ? '' : 'none'; $('jbPlot').innerHTML = `<option value="">ทั้งโซน</option>${zp.map(p => `<option>${esc(p)}</option>`).join('')}`; };
+  const sync = () => { const zp = zoneOf($('jbZone').value).plots || []; $('jbTaskW').style.display = $('jbType').value === 'other' ? '' : 'none'; $('jbPlotW').style.display = zp.length ? '' : 'none'; if ($('jbPlotBox').dataset.zone !== $('jbZone').value){ $('jbPlotBox').innerHTML = plotChips('jbPlot', zp); $('jbPlotBox').dataset.zone = $('jbZone').value; } };
   $('jbType').onchange = sync; $('jbZone').onchange = sync; sync(); $('jbBox').ontoggle = () => { S.jobFormOpen = $('jbBox').open; };
   document.querySelectorAll('[data-jf]').forEach(b => b.onclick = () => { S.jf = b.dataset.jf; render(); });
   document.querySelectorAll('[data-jcancel]').forEach(b => b.onclick = () => { if (S.jcancel !== b.dataset.jcancel){ S.jcancel = b.dataset.jcancel; return render(); } run(b, async () => { try { await api('jobCancel', { id:b.dataset.jcancel }); S.jcancel = null; toast('ยกเลิกงานแล้ว'); render(); } catch (err){ toast(err.message); } }); });
   $('jbSave').onclick = e => run(e.target, async () => {
     const to = [...document.querySelectorAll('[data-jto]:checked')].map(i => i.value), task = $('jbType').value;
     if (!to.length) return flash('jbMsg', 'กรุณาเลือกคนรับงานอย่างน้อย 1 คน');
-    try { await api('jobCreate', { zone:$('jbZone').value, task, taskText:$('jbTask').value.trim(), plot:$('jbPlot').value, taskLabel:task === 'other' ? $('jbTask').value.trim() : TK(task).n, due:$('jbDue').value, pri:$('jbPri').value, detail:$('jbDetail').value.trim(), to }); S.jobFormOpen = false; S.jf = 'open'; toast('จ่ายงานแล้ว'); render(); } catch (err){ flash('jbMsg', err.message); }
+    try { await api('jobCreate', { zone:$('jbZone').value, task, taskText:$('jbTask').value.trim(), plot:plotVal('jbPlot'), taskLabel:task === 'other' ? $('jbTask').value.trim() : TK(task).n, due:$('jbDue').value, pri:$('jbPri').value, detail:$('jbDetail').value.trim(), to }); S.jobFormOpen = false; S.jf = 'open'; toast('จ่ายงานแล้ว'); render(); } catch (err){ flash('jbMsg', err.message); }
   });
 };
 AFTER['a-regs'] = () => document.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => run(b, async () => {
@@ -1727,11 +1771,15 @@ AFTER['a-regs'] = () => document.querySelectorAll('[data-reg]').forEach(b => b.o
 AFTER['a-att'] = () => {
   $('attDate').onchange = () => { S.attDate = $('attDate').value; render(); };
   $('attQ').oninput = () => { const q = $('attQ').value.trim().toLowerCase(); document.querySelectorAll('[data-q]').forEach(el => { el.style.display = !q || el.dataset.q.includes(q) ? '' : 'none'; }); };
-  document.querySelectorAll('[data-attp]').forEach(el => el.onclick = () => { S.attEmp = el.dataset.attp; S.attMonth = (S.attDate || bkkToday()).slice(0, 7); go('a-attm'); });
+  bindDept();
+  document.querySelectorAll('[data-attp]').forEach(el => el.onclick = () => { S.attEmp = el.dataset.attp; S.attBack = 'admin'; S.attMonth = (S.attDate || bkkToday()).slice(0, 7); go('a-attm'); });
 };
 AFTER['a-yield'] = () => { document.querySelectorAll('[data-yy]').forEach(b => b.onclick = () => { S.yYear = +b.dataset.yy; render(); }); document.querySelectorAll('[data-yp]').forEach(b => b.onclick = () => { S.yProd = b.dataset.yp; render(); }); };
 AFTER['a-emps'] = () => {
-  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { S.editEmp = b.dataset.edit || null; render(); });
+  bindDept();
+  const gb = $('goneBox'); if (gb) gb.ontoggle = () => { S.showGone = gb.open; };
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { S.editEmp = b.dataset.edit || null; S.delOk = false; render(); window.scrollTo(0, 0); });
+  const dl = $('efDel'); if (dl) dl.onclick = () => { if (!S.delOk){ S.delOk = true; dl.textContent = 'กดอีกครั้งเพื่อยืนยันลบ'; return; } run(dl, async () => { const r = (await api('employees')).rows.find(x => x.id === S.editEmp); try { await api('employeeSave', { e:{ id:r.id, name:r.name, nick:r.nick, phone:r.phone || '', dept:r.dept, role:r.role, position:r.position, start:r.start_date || '', active:false, unlink:false } }); S.editEmp = null; S.delOk = false; toast('ลบ ' + (r.nick || r.name) + ' ออกแล้ว'); render(); } catch (err){ flash('efMsg', err.message); } }); };
   const s = $('efSave'); if (!s) return;
   s.onclick = () => run(s, async () => { const v = id => $(id).value.trim();
     try { await api('employeeSave', { e:{ id:S.editEmp === 'new' ? null : S.editEmp, name:v('efName'), nick:v('efNick'), phone:v('efPhone'), dept:v('efDept'), role:v('efRole'), position:v('efPos'), salary:$('efSal') ? v('efSal') : undefined, start:v('efStart'), bank:$('efBank') ? v('efBank') : undefined, pay_type:$('efPayType') ? v('efPayType') : undefined, daily_rate:$('efRate') ? v('efRate') : undefined, tax_mode:$('efTax') ? v('efTax') : undefined, sso:$('efSso') ? $('efSso').checked : undefined, active:$('efActive').checked, unlink:$('efUnlink') ? $('efUnlink').checked : false } }); S.editEmp = null; toast('บันทึกแล้ว'); render(); } catch (err){ flash('efMsg', err.message); } });
