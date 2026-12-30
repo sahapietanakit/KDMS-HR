@@ -552,6 +552,19 @@
   .gwbox input{width:20px;height:20px;accent-color:#C2337A;margin-top:2px;flex:none}.gwbox b{color:#A3245F;font-size:14.5px}.gwbox small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px}
   #jbBox.gw-on .pchip input:checked + span{border-color:#C2337A;background:#FCEFF5}
   .wlhead .jstats{grid-template-columns:repeat(4,minmax(0,1fr))}.wltypes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.wltypes span{font-size:12.5px;background:var(--bg);border-radius:8px;padding:3px 8px}
+  .hubtabs{display:flex;gap:6px;overflow-x:auto;margin:-6px -4px 14px;padding:2px 4px 4px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg)}.hubtabs::-webkit-scrollbar{display:none}
+  .hubtabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-family:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .hubtabs button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .stk{cursor:pointer}.stk.on{background:var(--bg);margin:0 -14px;padding-left:14px;padding-right:14px}
+  .stq{display:flex;flex-direction:column;align-items:flex-end;min-width:54px}.stq b{font-size:18px;font-variant-numeric:tabular-nums}.stq small{font-size:11px;color:var(--muted)}
+  .stbar{height:5px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden;max-width:160px}.stbar i{display:block;height:100%;background:var(--brand)}.stbar i.low{background:var(--err)}
+  .stpanel{margin:0 -14px;padding:10px 14px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .seg{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}.seg.wrap{flex-wrap:wrap}.seg button{flex:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 11px;font-family:inherit;font-size:13px;color:var(--ink);cursor:pointer}.seg button.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+  .ankinds{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.ankinds div{flex:none;min-width:78px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}.ankinds span{font-size:22px;display:block}.ankinds b{display:block;font-size:17px}.ankinds small{color:var(--muted);font-size:11.5px}
+  .anDue{border-color:#E0A12B;background:#FFF8EB;padding:10px 14px}.anDue>b{color:#9A6512}
+  .jcard.off{opacity:.62}.jcard.crop.due7{border-color:#E0A12B;box-shadow:inset 4px 0 0 #E0A12B}
+  .crbar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 2px;overflow:hidden}.crbar i{display:block;height:100%;background:linear-gradient(90deg,#8BC34A,#4A7C59)}
+  .sltot{font-size:28px;font-weight:700;color:var(--brand);margin:4px 0 0}.sltot small{font-size:14px;color:var(--muted);font-weight:400}.sltotal{display:flex;align-items:center;font-weight:700;background:var(--bg)}
   .ar-sum{display:flex;gap:6px;margin:4px 0 8px}.ar-sum span{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;font-size:12px;color:var(--muted)}
   .ar-sum b{display:block;font-size:17px;color:var(--ink)}.ar-sum b.neg{color:var(--err)}
   .ar-list{padding:2px 10px}
@@ -773,7 +786,7 @@ document.addEventListener('click', e => {
 const strip = urls => urls && urls.length ? `<div class="phs">${urls.map(u => `<span class="pht" role="button" tabindex="0" aria-label="ดูรูป" style="background-image:url('${esc(u)}')"></span>`).join('')}</div>` : '';
 
 // ====== boot ======
-const APP_VER = '202612182247';
+const APP_VER = '202612302226';
 // LINE keeps old pages in its cache: compare with version.txt on the server and reload once when a newer page is published
 async function freshPage(){
   if (MOCK) return false;
@@ -820,7 +833,7 @@ function regScreen(r){
 }
 
 // ====== shell: same 5-tab bar as the prototype ======
-const NAV_OF = s => ['home','jobs','jobnew','farm','workcal','worklog','cal','calnew','mowst','zones','zone'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' || s === 'leavecal' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
+const NAV_OF = s => ['home','jobs','jobnew','farm','workcal','worklog','cal','calnew','mowst','zones','zone','leavecal','a-jobs','a-daily','a-zones','a-yield','recur','stock','animals','crops','sales'].includes(s) ? 'home' : ['history','notifs','profile'].includes(s) ? s : s === 'ledger' || s === 'leavecal' ? 'hr' : s === 'admin' || s.startsWith('a-') ? 'admin' : 'hr';
 function nav(){
   const items = [['home','🌾','งานฟาร์ม'],['hr','⏱️','ลงเวลา & HR'],['history','📄','คำขอ'],['notifs','🔔','แจ้งเตือน']], cur = NAV_OF(S.screen);
   if (hasAdmin()) items.push(['admin', S.me.role === 'owner' ? '⚙️' : '🗂️', S.me.role === 'owner' ? 'ผู้บริหาร' : 'จัดการ']);
@@ -830,12 +843,89 @@ function nav(){
 }
 function go(s){ if (s.startsWith('req-')){ S.reqType = s.slice(4); s = 'req'; } if (s === S.screen && s === 'a-attm') S.attEmp = null; if (s === 'a-attm' && S.screen !== 'a-att' && S.screen !== 'a-attm'){ S.attEmp = null; S.attBack = null; } if (s !== 'a-attm') S.attBack = null; if (s === S.screen && s === 'a-pay') S.payEdit = null; if (s === 'a-zones' && S.screen !== 'a-zones') S.zEdit = null; S.prev = S.screen; S.screen = s; render(); window.scrollTo(0, 0); }
 const top = (t, back) => `<div class="topbar"><button class="back" data-go="${back || (NAV_OF(S.screen) === 'hr' ? 'hr' : 'home')}" aria-label="ย้อนกลับ">‹</button><h2>${t}</h2></div>`;
+const HUBS = () => { const P = PP(), att = (P.att || 'none') !== 'none';
+  return {
+    work:{ t:'งานฟาร์ม', ic:'📋', tabs:[['jobs','📋','งานของฉัน'],['farm','🌾','บันทึกงาน'],canAssign() && ['a-jobs','🗂️','จ่ายงาน'],canAssign() && ['recur','🔁','งานประจำ'],(P.yield || canAssign()) && ['a-daily','📰','รายวัน'],['worklog','📝','รายบุคคล']] },
+    cal:{ t:'ปฏิทิน', ic:'📅', tabs:[['cal','📅','กิจกรรม'],['workcal','🗓️','งาน'],att && ['leavecal','🌴','คนลา']] },
+    land:{ t:'พื้นที่ฟาร์ม', ic:'🗺️', tabs:[['zones','🗺️','แผนที่'],['mowst','✂️','ตัดหญ้า'],['crops','🌱','เพาะปลูก'],P.settings && ['a-zones','✏️','แก้ไขพื้นที่']] },
+    store:{ t:'คลัง สัตว์ & ผลผลิต', ic:'📦', tabs:[['stock','📦','คลังวัสดุ'],['animals','🐔','สัตว์'],['sales','💰','ขายผลผลิต'],P.yield && ['a-yield','📊','สรุปผลผลิต']] },
+  }; };
+const hubOf = s => { const H = HUBS(); for (const k in H) if (H[k].tabs.some(t => t && t[0] === s)) return [k, H[k]]; return null; };
+function withHub(html){
+  const h = hubOf(S.screen); if (!h) return html;
+  const [, H] = h, tabs = H.tabs.filter(Boolean);
+  const bar = `<div class="topbar"><button class="back" data-go="home" aria-label="ย้อนกลับ">‹</button><h2>${H.ic} ${H.t}</h2></div><div class="hubtabs">${tabs.map(([g, i, l]) => `<button class="${g === S.screen ? 'on' : ''}" data-go="${g}">${i} ${l}</button>`).join('')}</div>`;
+  const m = html.match(/^\s*<div class="topbar">[\s\S]*?<\/h2><\/div>/);
+  return m ? bar + html.slice(m[0].length) : bar + html;
+}
 async function render(){
   nav(); $('app').className = '';
   const fn = V[S.screen] || V.home;
-  try { $('app').innerHTML = await fn(); } catch (e){ $('app').innerHTML = top('เกิดข้อผิดพลาด') + `<div class="msg show err">${esc(e.message)}</div>`; }
+  try { $('app').innerHTML = withHub(await fn()); const t = document.querySelector('.hubtabs .on'); if (t) t.scrollIntoView({ inline:'center', block:'nearest' }); } catch (e){ $('app').innerHTML = top('เกิดข้อผิดพลาด') + `<div class="msg show err">${esc(e.message)}</div>`; }
   (AFTER[S.screen] || (() => {}))();
 }
+// one light call per home visit: badge counts, and it also creates due recurring jobs on the server
+async function farmSummary(){ try { S.farmSum = await api('farmSummary', {}, 'hr-cal'); } catch { S.farmSum = S.farmSum || {}; } }
+// ================= farm modules: shared bits =================
+const STOCK_CATS = [['feed','อาหารสัตว์','🌾'],['fert','ปุ๋ย / ดิน','🪴'],['seed','เมล็ด / กล้า','🌱'],['med','ยา / วัคซีน','💉'],['bio','น้ำหมัก / สารชีวภาพ','🧪'],['fuel','น้ำมัน / เชื้อเพลิง','⛽'],['tool','อุปกรณ์ / อะไหล่','🛠️'],['pack','บรรจุภัณฑ์','📦'],['other','อื่น ๆ','🧺']];
+const stCat = k => STOCK_CATS.find(c => c[0] === k) || STOCK_CATS[STOCK_CATS.length - 1];
+const stLow = i => i.min_qty > 0 && i.qty <= i.min_qty;
+const ST_KIND = { in:['รับเข้า','➕','ok'], out:['เบิกใช้','➖','wait'], adjust:['ปรับยอด','⚖️',''] };
+const stMoveRow = (m, it) => `<div class="li"><div class="ic">${ST_KIND[m.kind][1]}</div><div class="tx"><b>${it.name ? esc(it.name) + ' · ' : ''}${ST_KIND[m.kind][0]} ${m.kind === 'adjust' && m.qty > 0 ? '+' : ''}${fmt(m.qty)} ${esc(it.unit || '')}</b><div class="sub">${thD(String(m.at).slice(0, 10))} ${hm(m.at)} น. · ${esc(m.nick || m.name)}${m.zone ? ' · ' + esc(ZN(m.zone)) : ''}${m.cost ? ` · ${fmt(m.cost)} บาท` : ''}${m.note ? ' · ' + esc(m.note) : ''}</div></div></div>`;
+function stockPanel(i, man){
+  const k = S.stKind || 'out';
+  return `<div class="stpanel"><div class="seg">${[['out','➖ เบิกใช้'], ...(man ? [['in','➕ รับเข้า'],['adjust','⚖️ ปรับยอด (นับจริง)']] : [])].map(([v, l]) => `<button class="${k === v ? 'on' : ''}" data-stkind="${v}">${l}</button>`).join('')}</div>
+    <div class="fgrid2"><div><label>${k === 'adjust' ? 'ยอดที่นับได้จริง' : 'จำนวน'} (${esc(i.unit)}) *</label><input class="sm" id="smQty" type="number" inputmode="decimal" min="0" step="any"></div>
+      ${k === 'out' ? `<div><label>ใช้ที่พื้นที่</label><select class="sm" id="smZone"><option value="">— ไม่ระบุ —</option>${ZONES_ARR().map(z => `<option value="${z[0]}">${z[1]}</option>`).join('')}</select></div>` : k === 'in' ? '<div><label>ราคารวม (บาท)</label><input class="sm" id="smCost" type="number" inputmode="decimal" min="0" step="any"></div>' : '<div></div>'}
+      <div class="w2"><label>หมายเหตุ</label><input class="sm" id="smNote" maxlength="200" placeholder="${k === 'out' ? 'เช่น ให้ไก่ไข่โรงเรือน 1' : k === 'in' ? 'เช่น ซื้อจากร้าน…' : 'เช่น นับสต็อกสิ้นเดือน'}"></div></div>
+    <div class="msg" id="smMsg"></div><div class="row"><button class="small-btn" id="smSave">บันทึก${ST_KIND[k][0]}</button><button class="small-btn sec" id="smHist">📜 ประวัติ</button>${man ? '<button class="small-btn sec" id="smEdit">✏️ แก้ไขวัสดุ</button>' : ''}</div>
+    ${S.stEditItem === i.id ? `<div class="fgrid2" style="margin-top:10px"><div class="w2"><label>ชื่อวัสดุ</label><input class="sm" id="seName" maxlength="60" value="${esc(i.name)}"></div><div><label>หมวด</label><select class="sm" id="seCat">${STOCK_CATS.map(c => `<option value="${c[0]}"${c[0] === i.cat ? ' selected' : ''}>${c[2]} ${c[1]}</option>`).join('')}</select></div><div><label>หน่วย</label><input class="sm" id="seUnit" maxlength="15" value="${esc(i.unit)}"></div><div><label>แจ้งเตือนเมื่อเหลือ ≤</label><input class="sm" id="seMin" type="number" min="0" step="any" value="${i.min_qty || ''}"></div><div><label>หมายเหตุ</label><input class="sm" id="seNote" maxlength="200" value="${esc(i.note || '')}"></div></div>
+      <div class="msg" id="seMsg"></div><div class="row"><button class="small-btn" id="seSave">บันทึกการแก้ไข</button><button class="small-btn sec" id="seOff" style="margin-left:auto;color:var(--err)">${S.seOffOk ? 'ยืนยันเลิกใช้' : '🗑 เลิกใช้วัสดุนี้'}</button></div>` : ''}
+    <div id="smHistBox"></div></div>`;
+}
+const AN_KINDS = [['ไก่ไข่','🐔'],['ไก่เนื้อ','🐓'],['ไก่บ้าน','🐓'],['เป็ด','🦆'],['ห่าน','🪿'],['วัว','🐄'],['ควาย','🐃'],['แพะ','🐐'],['แกะ','🐑'],['หมู','🐖'],['ปลา','🐟'],['กบ','🐸'],['ผึ้ง','🐝'],['กระต่าย','🐇'],['อื่น ๆ','🐾']];
+const anIc = k => (AN_KINDS.find(x => x[0] === k) || [0, '🐾'])[1];
+const AN_EV = { born:['🐣','เกิด / ฟัก','+'], bought:['🛒','ซื้อเข้า','+'], died:['🪦','ตาย','-'], sold:['💰','ขาย','-'], vaccine:['💉','ฉีดวัคซีน',''], treat:['🩺','รักษา / ให้ยา',''], note:['📝','บันทึก','']  };
+function animalPanel(a, evs){
+  const k = S.anKindEv || 'vaccine', withQty = ['born','bought','died','sold'].includes(k), med = ['vaccine','treat'].includes(k);
+  return `<div class="stpanel"><div class="seg wrap">${Object.entries(AN_EV).map(([v, [ic, l]]) => `<button class="${k === v ? 'on' : ''}" data-anev="${v}">${ic} ${l}</button>`).join('')}</div>
+    <div class="fgrid2">${withQty ? `<div><label>จำนวน (ตัว) *</label><input class="sm" id="aeQty" type="number" inputmode="numeric" min="1"></div>` : ''}
+      <div><label>วันที่</label><input class="sm" type="date" id="aeD" value="${bkkToday()}" max="${bkkToday()}"></div>
+      ${med ? `<div><label>นัดครั้งถัดไป</label><input class="sm" type="date" id="aeNext" min="${bkkToday()}"></div>` : ''}
+      ${['sold','bought','treat','vaccine'].includes(k) ? `<div><label>${k === 'sold' ? 'ขายได้ (บาท)' : 'ค่าใช้จ่าย (บาท)'}</label><input class="sm" id="aeAmt" type="number" inputmode="decimal" min="0" step="any"></div>` : ''}
+      <div class="w2"><label>${med ? 'ชื่อวัคซีน / ยา / อาการ *' : 'หมายเหตุ'}</label><input class="sm" id="aeNote" maxlength="200" placeholder="${med ? 'เช่น นิวคาสเซิล / ท้องเสีย' : k === 'died' ? 'สาเหตุ (ถ้าทราบ)' : ''}"></div></div>
+    <div class="msg" id="aeMsg"></div><button class="small-btn" id="aeSave">บันทึก${AN_EV[k][1]}</button>
+    ${evs.length ? `<div class="sec-title" style="margin-top:12px;font-size:13px">ประวัติ</div>${evs.slice(0, 25).map(e => `<div class="li"><div class="ic">${AN_EV[e.type][0]}</div><div class="tx"><b>${AN_EV[e.type][1]}${e.qty ? ` ${AN_EV[e.type][2]}${e.qty} ตัว` : ''}</b>${e.note ? ' · ' + esc(e.note) : ''}<div class="sub">${thD(e.d)} · ${esc(e.nick || e.name)}${e.amount ? ` · ${fmt(e.amount)} บาท` : ''}${e.next_due ? ` · นัดถัดไป ${thD(e.next_due)}` : ''}</div></div></div>`).join('')}` : ''}</div>`;
+}
+function recurForm(r, people){
+  return `<div class="card jnew box" style="margin-bottom:12px"><b>${r.id ? '✏️ แก้ไขงานประจำ' : '＋ ตั้งงานประจำใหม่'}</b><div class="fgrid2" style="margin-top:8px">
+    <div><label>พื้นที่</label><select class="sm" id="rcZone">${ZONES_ARR().map(z => `<option value="${z[0]}"${z[0] === r.zone ? ' selected' : ''}>${z[1]}</option>`).join('')}</select></div>
+    <div><label>งาน</label><select class="sm" id="rcType">${taskOpts(r.task)}</select></div>
+    <div class="w2" id="rcTaskW"${r.task === 'other' ? '' : ' style="display:none"'}><label>ระบุงาน *</label><input class="sm" id="rcTask" maxlength="80" value="${esc(r.task_text || '')}"></div>
+    <div class="w2"><label>พื้นที่ย่อย <span class="mut">(ไม่ติ๊ก = ทั้งโซน)</span></label><div id="rcPlotBox" data-v="${esc(r.plot || '')}"></div></div>
+    <div class="w2"><label>ทำซ้ำทุก</label><div class="seg">${[[1,'ทุกวัน'],[7,'ทุกสัปดาห์'],[14,'2 สัปดาห์'],[30,'ทุกเดือน']].map(([d, l]) => `<button type="button" class="${+r.every_days === d ? 'on' : ''}" data-rcevery="${d}">${l}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input class="sm" id="rcEvery" type="number" min="1" max="365" value="${r.every_days}" style="width:90px"><span class="mut">วัน</span></div></div>
+    <div><label>${r.id ? 'ครั้งถัดไป' : 'เริ่มวันที่'}</label><input class="sm" type="date" id="rcNext" value="${r.next_due}" min="${bkkToday()}"></div>
+    <div><label>ความเร่งด่วน</label><select class="sm" id="rcPri"><option value="normal">ปกติ</option><option value="urgent"${r.pri === 'urgent' ? ' selected' : ''}>🚨 ด่วน</option></select></div>
+    <div class="w2"><label class="gwbox"><input type="checkbox" id="rcGroup"${r.group_work ? ' checked' : ''}><span><b>🤝 งานลงแขก</b><small>ทุกคนที่เลือกร่วมแรงกันทำ</small></span></label></div>
+    <div class="w2"><label>มอบหมายให้ *</label><div class="pchips">${people.map(e => `<label class="pchip"><input type="checkbox" value="${e.id}" data-rcto${r.assignees.includes(e.id) ? ' checked' : ''}><span>${esc(e.nick || e.name)}<small>${esc(e.dept)}</small></span></label>`).join('')}</div></div>
+    <div class="w2"><label>รายละเอียด</label><textarea class="sm" id="rcDetail" rows="2" maxlength="300">${esc(r.detail || '')}</textarea></div></div>
+    <div class="msg" id="rcMsg"></div><div class="row"><button class="small-btn" id="rcSave">💾 บันทึก</button><button class="small-btn sec" data-rcedit="">ยกเลิก</button></div></div>`;
+}
+function cropForm(c){
+  return `<div class="card jnew box" style="margin-bottom:12px"><b>${c.id ? '✏️ แก้ไขแปลงปลูก' : '＋ ลงแปลงปลูกใหม่'}</b><div class="fgrid2" style="margin-top:8px">
+    <div class="w2"><label>ปลูกอะไร *</label><input class="sm" id="crCrop" maxlength="60" value="${esc(c.crop)}" list="crList" placeholder="เช่น ผักสลัดกรีนโอ๊ค"><datalist id="crList">${PRODUCTS.map(p => `<option value="${p[1]}">`).join('')}</datalist></div>
+    <div><label>นับเป็นผลผลิต</label><select class="sm" id="crProd"><option value="">— อื่น ๆ —</option>${PRODUCTS.map(p => `<option value="${p[0]}"${p[0] === c.product ? ' selected' : ''}>${p[3]} ${p[1]}</option>`).join('')}</select></div>
+    <div><label>พื้นที่</label><select class="sm" id="crZone">${ZONES_ARR().map(z => `<option value="${z[0]}"${z[0] === c.zone ? ' selected' : ''}>${z[1]}</option>`).join('')}</select></div>
+    <div class="w2"><label>พื้นที่ย่อย</label><div id="crPlotBox" data-v="${esc(c.plot || '')}"></div></div>
+    <div><label>วันปลูก *</label><input class="sm" type="date" id="crPlant" value="${c.plant_d}"></div>
+    <div><label>คาดว่าเก็บเกี่ยว</label><input class="sm" type="date" id="crExp" value="${c.expect_d || ''}"></div>
+    <div class="w2"><div class="seg">${[[30,'+30 วัน'],[45,'+45'],[60,'+60'],[90,'+90'],[120,'+120 (ข้าว)']].map(([d, l]) => `<button type="button" data-crplus="${d}">${l}</button>`).join('')}</div></div>
+    <div><label>ขนาด / จำนวน</label><input class="sm" id="crArea" maxlength="40" value="${esc(c.area || '')}" placeholder="เช่น 2 ไร่ / 300 ต้น"></div>
+    <div><label>หมายเหตุ</label><input class="sm" id="crNote" maxlength="200" value="${esc(c.note || '')}"></div></div>
+    <div class="msg" id="crMsg"></div><div class="row"><button class="small-btn" id="crSave">💾 บันทึก</button><button class="small-btn sec" data-credit="">ยกเลิก</button></div></div>`;
+}
+const plotSync = (zoneSel, boxId, chipsId) => { const z = $(zoneSel), b = $(boxId); if (!z || !b) return; const go = () => { if (b.dataset.zone !== z.value){ b.innerHTML = (zoneOf(z.value).plots || []).length ? plotChips(chipsId, zoneOf(z.value).plots, b.dataset.zone ? [] : plotsOf(b.dataset.v)) : '<span class="mut">โซนนี้ไม่มีพื้นที่ย่อย</span>'; b.dataset.zone = z.value; } }; z.addEventListener('change', go); go(); };
 const helloHead = () => `<div class="hello">
     <div class="co"><img src="${LOGO_W}" alt="">ฟาร์มธรรมชาติภัณฑ์</div>
     <button class="bell" data-go="notifs" title="แจ้งเตือน">🔔${S.unread ? `<span class="cnt">${S.unread}</span>` : ''}</button>
@@ -1102,15 +1192,13 @@ const SOON = 'ฟังก์ชันนี้มีในระบบต้น
 const V = {
   // ----- tab 1: farm work (same as prototype home) -----
   async home(){
-    const [J, E, M] = await Promise.all([api('jobsMine'), api('events'), api('mowStatus'), refreshPend()]); S.data.ppl = J.people; nav();
+    const [J, E, M] = await Promise.all([api('jobsMine'), api('events'), api('mowStatus'), refreshPend(), farmSummary()]); S.data.ppl = J.people; nav();
     const mine = J.rows.filter(j => ['todo','doing'].includes(j.status)).sort((a, b) => jobLate(b) - jobLate(a) || (b.pri === 'urgent') - (a.pri === 'urgent') || (a.due < b.due ? -1 : 1));
     const late = mine.filter(jobLate).length, evs = E.rows.filter(e => (e.end_date || e.start_date) >= bkkToday() && daysTo(e.start_date) <= 7);
     const last = {}; M.rows.forEach(r => { if (!last[r.zone] || r.last > last[r.zone]) last[r.zone] = r.last; });
     const mowDue = MOW_ZONES.filter(z => !last[z] || -daysTo(last[z]) > mowCycle()).length;
-    const t = [['📋','งานของฉัน','jobs',mine.length],['🌾','บันทึกงานฟาร์ม','farm'],['📅','ปฏิทินฟาร์ม','cal',evs.length],['🗓️','ปฏิทินการทำงาน','workcal'],['📝','บันทึกงานรายบุคคล','worklog'],['✂️','สถานะตัดหญ้า','mowst',mowDue]];
-    t.push(['🗺️','แผนที่ & พื้นที่ฟาร์ม','zones']);
-    if (canAssign()) t.splice(1, 0, ['🗂️','จ่ายงาน','a-jobs']);
-    if (PP().yield || canAssign()) t.push(['📋','รายงานประจำวัน','a-daily']);
+    const F = S.farmSum || {};
+    const t = [['📋','งานฟาร์ม','jobs',mine.length],['🌾','บันทึกงาน','farm'],['📅','ปฏิทิน','cal',evs.length],['🗺️','พื้นที่ฟาร์ม','zones',mowDue],['🌱','เพาะปลูก','crops',F.harvestDue],['📦','คลังวัสดุ','stock',F.lowStock],['🐔','ทะเบียนสัตว์','animals',F.animalDue],['💰','ขายผลผลิต','sales']];
     return helloHead() + `
       <div class="today" style="grid-template-columns:repeat(3,1fr)"><div><small>งานค้าง</small><b>${mine.length}</b></div><div><small>เลยกำหนด</small><b${late ? ' class="neg"' : ''}>${late}</b></div><div><small>กิจกรรม 7 วัน</small><b>${evs.length}</b></div></div>${pendBanner()}
       <div class="sec-title">งานของฉัน</div>
@@ -1193,10 +1281,7 @@ const V = {
   // ----- tab 2: attendance & HR (same as prototype HR page) -----
   async hr(){
     const recs = S.att || [], i = recs.find(r => r.kind === 'in'), o = recs.find(r => r.kind === 'out'), w = (S.settings || {}).work || {};
-    const t = [['📍','ลงเวลา','checkin']];
-    if ((PP().att || 'none') !== 'none') t.push(['🗓️','ปฏิทินคนลา','leavecal']);
-    if ((PP().approve || 'none') !== 'none'){ if (S.reqCount === undefined) api('reqPending').then(R => { S.reqCount = R.rows.length; if (R.rows.length && S.screen === 'hr') render(); }).catch(() => {}); t.push(['✅','อนุมัติคำขอ','approvals', S.reqCount || 0]); }
-    t.push(['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💰','สลิปเงินเดือน','slip'],['🚗','ทำงานนอกสถานที่','offsite'],['💵','เบิกเงินสดย่อย','req-cash'],['🧾','บิล / บัญชีเบิก','ledger'],['🌴','สิทธิการลา','leavebal'],['📆','วันหยุด','holidays'],['📄','คำขอของฉัน','history']);
+    const t = [['📍','ลงเวลา','checkin'],['🚗','ทำงานนอกสถานที่','offsite'],['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💵','เบิกเงินสดย่อย','req-cash'],['🧾','บิล / บัญชีเบิก','ledger'],['💰','สลิปเงินเดือน','slip'],['🌴','สิทธิการลา','leavebal'],['📆','วันหยุด','holidays']];
     return helloHead() + `<div class="today"><div><small>เข้างาน</small><b>${i ? hm(i.at) : '--:--'}</b></div><div><small>ออกงาน</small><b>${o ? hm(o.at) : '--:--'}</b></div><button class="btn-sm" data-go="checkin" style="background:var(--brand);color:#fff">ลงเวลา</button></div>
       <div class="sec-title">ลงเวลา & งานบุคคล <span class="mut" style="font-weight:400">· เวลาทำงาน ${esc(w.start || '08:00')}–${esc(w.end || '17:00')}</span></div>
       <div class="tiles">${t.map(tileHtml).join('')}</div>`;
@@ -1262,7 +1347,7 @@ const V = {
     const R = await api('reqMine');
     const st = { pending:['รออนุมัติ','wait'], approved:['อนุมัติแล้ว','ok'], rejected:['ไม่อนุมัติ','no'], cancelled:['ยกเลิกแล้ว',''], paid:['เข้าเงินเดือนแล้ว','done'], transferred:['โอนแล้ว','done'] };
     return `<div class="topbar"><h2 style="padding-left:4px">คำขอของฉัน</h2></div>` + (R.rows.length ? `<div class="card" style="padding:2px 14px">${R.rows.map(r => `<div class="li"><div class="ic">${{ leave:'📝', ot:'⏱️', cash:'💵' }[r.type]}</div><div class="tx"><b>${reqLabel(r)}</b><div class="sub">${esc(r.reason)}${r.decided_name ? ` · ${r.status === 'approved' ? 'อนุมัติ' : 'ตัดสิน'}โดย ${esc(r.decided_name)}` : ''}${r.decide_note ? ' · ' + esc(r.decide_note) : ''}</div>${r.type === 'cash' && !['rejected','cancelled'].includes(r.status) ? `<div style="margin-top:4px">${billPill(r)} <button class="link" style="font-size:12px" data-go="ledger">${['none','rejected'].includes(billSt(r)) ? 'ส่งบิล ›' : 'ดูบัญชีเบิก ›'}</button></div>` : ''}${r.status === 'pending' ? `<button class="btn-sm" data-rqcancel="${r.id}" style="margin-top:6px;border-color:var(--line);color:var(--muted)">${S.rqc === r.id ? 'ยืนยันยกเลิก' : 'ยกเลิกคำขอ'}</button>` : ''}</div><span class="st ${st[r.status][1]}">${st[r.status][0]}</span></div>`).join('')}</div>`
-      : '<div class="empty">ยังไม่มีคำขอ</div>') + `<div class="tiles" style="margin-top:14px">${[['📝','ขอลา','req-leave'],['⏱️','ขอ OT','req-ot'],['💵','เบิกเงินสดย่อย','req-cash'],['🧾','บิล / บัญชีเบิก','ledger']].map(tileHtml).join('')}</div>`;
+      : '<div class="empty">ยังไม่มีคำขอ</div>') + `<button class="btn btn-ghost" data-go="hr" style="margin-top:14px">＋ ยื่นคำขอใหม่ (ลา / OT / เบิกเงิน)</button>`;
   },
   async approvals(){
     const R = await api('reqPending');
@@ -1377,6 +1462,110 @@ const V = {
       <div class="card" style="padding:4px 10px"><div class="tblwrap"><table><thead><tr><th>พนักงาน</th><th class="num">รายได้</th><th class="num">หัก</th><th class="num">สุทธิ</th></tr></thead><tbody>${R.slips.map(s => `<tr data-payemp="${s.emp.id}" style="cursor:pointer"><td><b>${esc(s.emp.name)}</b><div class="mut">${esc(s.emp.dept)}${s.emp.pay_type === 'daily' ? ` · รายวัน ${s.days} วัน` : ''}</div></td><td class="num">${fmt(s.gross)}</td><td class="num" style="color:var(--err)">${fmt(s.totalDed)}</td><td class="num"><b>${fmt(s.net)}</b></td></tr>`).join('')}</tbody></table></div></div>
       <div class="mut" style="margin:6px 0 12px">กดชื่อเพื่อดูสลิปและใส่ OT/เบี้ยเลี้ยง, เบี้ยขยัน, INC, พิเศษอื่น, ปรับ, ค้ำประกัน, เบิกล่วงหน้า, คืนบริษัท</div>
       <div class="msg" id="pcMsg"></div>${R.closed ? (S.me.role === 'owner' ? `<button class="btn btn-ghost" id="payReopen">${S.reopen ? 'ยืนยันเปิดงวดใหม่ (สลิปเดิมจะถูกลบ)' : 'เปิดงวดเพื่อแก้ไข'}</button>` : '') : `<button class="btn btn-primary" id="payClose">${S.closeOk ? 'ยืนยันปิดงวด ' + monthTH(m) : '🔒 ปิดงวดและออกสลิป'}</button>`}`;
+  },
+  // ================= คลังวัสดุ =================
+  async stock(){
+    const R = await api('stockList', {}, 'hr-cal'); S.stData = R;
+    const f = S.stCat || '', man = R.canManage, act = R.items.filter(i => i.active), low = act.filter(stLow);
+    const L = act.filter(i => !f || (f === 'low' ? stLow(i) : i.cat === f));
+    const sel = S.stSel && act.find(i => i.id === S.stSel);
+    return top('คลังวัสดุ', 'home') + `
+      <div class="jstats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="jst"><b>${act.length}</b><span>รายการวัสดุ</span></div><div class="jst"><b class="${low.length ? 'neg' : ''}">${low.length}</b><span>ใกล้หมด</span></div><div class="jst"><b>${R.moves.filter(m => m.kind === 'out' && String(m.at).slice(0, 10) >= addDaysISO(bkkToday(), -6)).length}</b><span>เบิกใช้ 7 วัน</span></div></div>
+      ${man ? `<details class="card jnew box"${S.stNew ? ' open' : ''} id="stNewBox"><summary>+ เพิ่มวัสดุใหม่</summary><div class="fgrid2">
+        <div class="w2"><label>ชื่อวัสดุ *</label><input class="sm" id="stName" maxlength="60" placeholder="เช่น อาหารไก่ไข่ สูตร 1"></div>
+        <div><label>หมวด</label><select class="sm" id="stCatN">${STOCK_CATS.map(c => `<option value="${c[0]}">${c[2]} ${c[1]}</option>`).join('')}</select></div>
+        <div><label>หน่วย</label><input class="sm" id="stUnit" maxlength="15" placeholder="กระสอบ / ลิตร / ชิ้น" list="stUnits"><datalist id="stUnits">${['กระสอบ','กก.','ลิตร','ขวด','ถุง','ชิ้น','ม้วน','แกลลอน'].map(u => `<option value="${u}">`).join('')}</datalist></div>
+        <div><label>ยอดตั้งต้น</label><input class="sm" id="stQty" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+        <div><label>แจ้งเตือนเมื่อเหลือ ≤</label><input class="sm" id="stMin" type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 2"></div>
+        <div class="w2"><label>หมายเหตุ</label><input class="sm" id="stNote" maxlength="200" placeholder="เช่น ซื้อจากร้าน… / เก็บที่โรงเก็บของ"></div></div>
+        <div class="msg" id="stNewMsg"></div><button class="btn btn-primary" id="stAdd">บันทึกวัสดุ</button></details>` : ''}
+      <div class="chips">${[['', 'ทั้งหมด'], ['low', `⚠️ ใกล้หมด${low.length ? ' ' + low.length : ''}`], ...STOCK_CATS.filter(c => act.some(i => i.cat === c[0])).map(c => [c[0], c[2] + ' ' + c[1]])].map(([k, l]) => `<button class="chip${f === k ? ' on' : ''}" data-stcat="${k}">${l}</button>`).join('')}</div>
+      ${L.length ? `<div class="card" style="padding:2px 14px">${L.map(i => `<div class="li stk${sel && sel.id === i.id ? ' on' : ''}" data-stsel="${i.id}"><div class="ic">${stCat(i.cat)[2]}</div><div class="tx"><b>${esc(i.name)}</b>${stLow(i) ? ' <span class="st no">ใกล้หมด</span>' : ''}<div class="sub">${esc(stCat(i.cat)[1])}${i.min_qty ? ` · ขั้นต่ำ ${fmt(i.min_qty)} ${esc(i.unit)}` : ''}</div>${i.min_qty ? `<div class="stbar"><i style="width:${Math.min(100, i.qty / (i.min_qty * 3) * 100)}%"${stLow(i) ? ' class="low"' : ''}></i></div>` : ''}</div><div class="stq"><b>${fmt(i.qty)}</b><small>${esc(i.unit)}</small></div></div>
+        ${sel && sel.id === i.id ? stockPanel(i, man) : ''}`).join('')}</div>` : `<div class="empty" style="padding:24px 10px">${act.length ? 'ไม่มีวัสดุในหมวดนี้' : man ? 'ยังไม่มีวัสดุ · กด "+ เพิ่มวัสดุใหม่" ด้านบน' : 'ยังไม่มีวัสดุในคลัง'}</div>`}
+      ${R.moves.length ? `<div class="sec-title" style="margin-top:16px">ความเคลื่อนไหวล่าสุด</div><div class="card" style="padding:2px 14px">${R.moves.slice(0, 15).map(m => { const it = R.items.find(x => x.id === m.item_id) || {}; return stMoveRow(m, it); }).join('')}</div>` : ''}`;
+  },
+
+  // ================= ทะเบียนสัตว์ =================
+  async animals(){
+    const R = await api('animalList', {}, 'hr-cal'); S.anData = R;
+    const man = R.canManage, act = R.animals.filter(a => a.active), t = bkkToday(), soon = addDaysISO(t, 7);
+    const latest = {}; R.events.forEach(e => { const k = e.animal_id + ':' + e.type; if (!latest[k]) latest[k] = e; });
+    const due = Object.values(latest).filter(e => e.next_due && e.next_due <= soon && act.some(a => a.id === e.animal_id)).sort((a, b) => a.next_due < b.next_due ? -1 : 1);
+    const byKind = {}; act.forEach(a => { byKind[a.kind] = (byKind[a.kind] || 0) + a.count; });
+    const sel = S.anSel && act.find(a => a.id === S.anSel);
+    return top('ทะเบียนสัตว์', 'home') + `
+      ${Object.keys(byKind).length ? `<div class="ankinds">${Object.entries(byKind).map(([k, n]) => `<div><span>${anIc(k)}</span><b>${fmt(n)}</b><small>${esc(k)}</small></div>`).join('')}</div>` : ''}
+      ${due.length ? `<div class="card anDue"><b>💉 ถึงกำหนดใน 7 วัน (${due.length})</b>${due.map(e => { const a = act.find(x => x.id === e.animal_id); const n = daysTo(e.next_due); return `<div class="li" data-ansel="${a.id}" style="cursor:pointer"><div class="ic">${anIc(a.kind)}</div><div class="tx"><b>${esc(AN_EV[e.type][1])}: ${esc(e.note)}</b><div class="sub">${esc(a.kind)} · ${esc(a.name)}</div></div><span class="st ${n < 0 ? 'no' : 'wait'}">${n < 0 ? `เลย ${-n} วัน` : n === 0 ? 'วันนี้' : `อีก ${n} วัน`}</span></div>`; }).join('')}</div>` : ''}
+      ${man ? `<details class="card jnew box"${S.anNew ? ' open' : ''}><summary>+ เพิ่มฝูง / สัตว์</summary><div class="fgrid2">
+        <div><label>ชนิดสัตว์ *</label><select class="sm" id="anKind">${AN_KINDS.map(k => `<option>${k[0]}</option>`).join('')}</select></div>
+        <div><label>จำนวนตอนนี้ (ตัว)</label><input class="sm" id="anCount" type="number" inputmode="numeric" min="0" placeholder="0"></div>
+        <div class="w2"><label>ชื่อฝูง / ชื่อตัว *</label><input class="sm" id="anName" maxlength="60" placeholder="เช่น ไก่ไข่ โรงเรือน 1 / วัวชื่อ ขาวมณี"></div>
+        <div class="w2"><label>อยู่ที่พื้นที่</label><select class="sm" id="anZone"><option value="">— ไม่ระบุ —</option>${ZONES_ARR().map(z => `<option value="${z[0]}">${z[1]}</option>`).join('')}</select></div>
+        <div class="w2"><label>หมายเหตุ</label><input class="sm" id="anNote" maxlength="200" placeholder="เช่น สายพันธุ์ อายุ ที่มา"></div></div>
+        <div class="msg" id="anNewMsg"></div><button class="btn btn-primary" id="anAdd">บันทึก</button></details>` : ''}
+      ${act.length ? `<div class="card" style="padding:2px 14px">${act.map(a => `<div class="li stk${sel && sel.id === a.id ? ' on' : ''}" data-ansel="${a.id}"><div class="ic">${anIc(a.kind)}</div><div class="tx"><b>${esc(a.name)}</b><div class="sub">${esc(a.kind)}${a.zone ? ' · ' + esc(ZN(a.zone)) : ''}${a.note ? ' · ' + esc(a.note) : ''}</div></div><div class="stq"><b>${fmt(a.count)}</b><small>ตัว</small></div></div>
+        ${sel && sel.id === a.id ? animalPanel(a, R.events.filter(e => e.animal_id === a.id), man) : ''}`).join('')}</div>` : `<div class="empty" style="padding:24px 10px">${man ? 'ยังไม่มีสัตว์ในทะเบียน · กด "+ เพิ่มฝูง / สัตว์"' : 'ยังไม่มีสัตว์ในทะเบียน'}</div>`}`;
+  },
+
+  // ================= งานประจำอัตโนมัติ =================
+  async recur(){
+    const R = await api('recurList', {}, 'hr-cal'); S.rcData = R;
+    const ed = S.rcEdit === 'new' ? { task:'mow', zone:'A', every_days:30, next_due:bkkToday(), assignees:[], pri:'normal', detail:'', group_work:false, active:true } : R.rows.find(r => r.id === S.rcEdit);
+    const nm = id => { const p = R.people.find(x => x.id === id); return p ? (p.nick || p.name) : id; };
+    return top('งานประจำ', 'home') + `<div class="mut" style="margin:-4px 2px 10px;font-size:12.5px">ตั้งรอบไว้ครั้งเดียว ระบบจะจ่ายงานให้อัตโนมัติเมื่อถึงวัน พร้อมแจ้งเตือน LINE คนรับงาน</div>
+      ${ed ? recurForm(ed, R.people) : `<button class="btn btn-primary" data-rcedit="new" style="margin-bottom:12px">＋ ตั้งงานประจำใหม่</button>`}
+      ${R.rows.length ? R.rows.map(r => `<div class="jcard${r.active ? '' : ' off'}${r.group_work ? ' gw' : ''}"><div class="jh"><span class="jic">${TK(r.task).ic}</span><div class="jt"><b>${esc(jname(r))}</b><div class="mut">${esc(ZN(r.zone))}${r.plot ? ' · ' + esc(r.plot) : ''}</div></div><div class="jbadges">${r.group_work ? '<span class="gwtag">🤝 ลงแขก</span>' : ''}<span class="st ${r.active ? 'ok' : ''}">${r.active ? 'ทำงานอยู่' : 'หยุดไว้'}</span></div></div>
+        <div class="jm"><span>🔁 ทุก ${r.every_days === 1 ? 'วัน' : r.every_days === 7 ? 'สัปดาห์' : r.every_days + ' วัน'}</span><span>📅 ครั้งถัดไป ${thD(r.next_due)}</span><span>👷 ${r.assignees.map(x => esc(nm(x))).join(', ')}</span></div>
+        <div class="row" style="margin-top:8px"><button class="small-btn sec" data-rcedit="${r.id}">✏️ แก้ไข</button><button class="small-btn sec" data-rcact="${r.id}">${r.active ? '⏸ หยุดชั่วคราว' : '▶️ เปิดใช้'}</button></div></div>`).join('')
+      : '<div class="empty" style="padding:20px 10px">ยังไม่มีงานประจำ</div>'}`;
+  },
+
+  // ================= แผนเพาะปลูก =================
+  async crops(){
+    const R = await api('cropList', { all:!!S.crAll }, 'hr-cal'); S.crData = R;
+    const man = R.canManage, t = bkkToday(), grow = R.rows.filter(c => c.status === 'growing'), done = R.rows.filter(c => c.status !== 'growing');
+    const ed = S.crEdit === 'new' ? { zone:'F', crop:'', plant_d:t, expect_d:'', area:'', note:'' } : R.rows.find(c => c.id === S.crEdit);
+    const card = c => { const n = c.expect_d ? daysTo(c.expect_d) : null, age = -daysTo(c.plant_d), tot = c.expect_d ? Math.max(1, (Date.parse(c.expect_d) - Date.parse(c.plant_d)) / 864e5) : 0;
+      return `<div class="jcard crop${c.status !== 'growing' ? ' off' : n !== null && n <= 7 ? ' due7' : ''}"><div class="jh"><span class="jic">${PI(c.product || '') !== '🧺' ? PI(c.product) : '🌱'}</span><div class="jt"><b>${esc(c.crop)}</b><div class="mut">${esc(ZN(c.zone))}${c.plot ? ' · ' + esc(c.plot) : ''}${c.area ? ' · ' + esc(c.area) : ''}</div></div>
+        <div class="jbadges">${c.status === 'harvested' ? '<span class="st done">เก็บเกี่ยวแล้ว</span>' : c.status === 'failed' ? '<span class="st no">เสียหาย</span>' : n === null ? '<span class="st ok">กำลังโต</span>' : n < 0 ? `<span class="st no">เลยกำหนด ${-n} วัน</span>` : n <= 7 ? `<span class="st wait">${n === 0 ? 'เก็บวันนี้' : `อีก ${n} วันเก็บได้`}</span>` : `<span class="st ok">อีก ${n} วัน</span>`}</div></div>
+        ${c.status === 'growing' && tot ? `<div class="crbar"><i style="width:${Math.max(3, Math.min(100, age / tot * 100))}%"></i></div>` : ''}
+        <div class="jm"><span>🌱 ปลูก ${thD(c.plant_d)} (${age} วัน)</span>${c.expect_d ? `<span>🧺 คาดเก็บ ${thD(c.expect_d)}</span>` : ''}${c.done_d ? `<span>✔️ ${thD(c.done_d)}</span>` : ''}${c.sold ? `<span>💰 ขายแล้ว ${fmt(c.sold)} บาท</span>` : ''}</div>${c.note ? `<div class="jd">${esc(c.note)}</div>` : ''}
+        ${man ? `<div class="row" style="margin-top:8px;flex-wrap:wrap">${c.status === 'growing' ? `<button class="small-btn" data-crst="${c.id}:harvested">🧺 เก็บเกี่ยวแล้ว</button><button class="small-btn sec" data-crst="${c.id}:failed">เสียหาย</button>` : `<button class="small-btn sec" data-crst="${c.id}:growing">↩️ ยังไม่เสร็จ</button>`}<button class="small-btn sec" data-credit="${c.id}">✏️ แก้ไข</button><button class="small-btn sec" data-crsale="${c.id}">💰 บันทึกขาย</button></div>` : ''}</div>`; };
+    return top('แผนเพาะปลูก', 'home') + `
+      <div class="jstats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="jst"><b>${grow.length}</b><span>กำลังปลูก</span></div><div class="jst"><b class="${grow.some(c => c.expect_d && daysTo(c.expect_d) <= 7) ? 'neg' : ''}">${grow.filter(c => c.expect_d && daysTo(c.expect_d) <= 7).length}</b><span>เก็บได้ใน 7 วัน</span></div><div class="jst"><b>${fmt(R.rows.reduce((a, c) => a + (c.sold || 0), 0))}</b><span>ยอดขาย (บาท)</span></div></div>
+      ${man ? (ed ? cropForm(ed) : '<button class="btn btn-primary" data-credit="new" style="margin-bottom:12px">＋ ลงแปลงปลูกใหม่</button>') : ''}
+      ${grow.length ? grow.map(card).join('') : '<div class="empty" style="padding:20px 10px">ยังไม่มีแปลงที่กำลังปลูก</div>'}
+      ${done.length || S.crAll ? `<div class="sec-title" style="margin-top:16px">เก็บเกี่ยวแล้ว / ปิดแปลง <button class="lnk" id="crAll" style="float:right">${S.crAll ? 'ดูเฉพาะ 4 เดือนล่าสุด' : 'ดูทั้งหมด'}</button></div>${done.map(card).join('') || '<div class="empty">ไม่มี</div>'}` : ''}`;
+  },
+
+  // ================= ขายผลผลิต =================
+  async sales(){
+    const t = bkkToday(), r = S.slRange || 'month', ms = d => d.slice(0, 7) + '-01', pm = addDaysISO(ms(t), -1);
+    const RG = { month:['เดือนนี้', ms(t), t], prev:['เดือนก่อน', ms(pm), pm], m3:['3 เดือน', addDaysISO(t, -89), t], year:['ปีนี้', t.slice(0, 4) + '-01-01', t] };
+    const R = await api('salesList', { from:RG[r][1], to:RG[r][2] }, 'hr-cal'); S.slData = R;
+    const man = R.canManage, tot = R.rows.reduce((a, x) => a + x.amount, 0), byP = {}, byB = {};
+    R.rows.forEach(x => { byP[x.product] = byP[x.product] || [0, 0, x.unit]; byP[x.product][0] += x.qty; byP[x.product][1] += x.amount; const b = x.buyer || 'ไม่ระบุ'; byB[b] = (byB[b] || 0) + x.amount; });
+    const crop = S.slCrop && R.crops.find(c => c.id === S.slCrop);
+    return top('ขายผลผลิต', 'home') + `
+      <div class="dbar">${Object.entries(RG).map(([k, v]) => `<button class="dchip${r === k ? ' on' : ''}" data-slr="${k}">${v[0]}</button>`).join('')}</div>
+      <div class="card"><div class="mut">${thD(R.from)} – ${thD(R.to)}</div><div class="sltot">${fmt(tot)} <small>บาท</small></div><div class="mut">${R.rows.length} รายการขาย</div>
+        ${Object.keys(byP).length ? `<div class="fprod">${Object.entries(byP).sort((a, b) => b[1][1] - a[1][1]).map(([k, [q, a, u]]) => `<span>${PI(k)} ${esc(PN(k))} <b>${fmt(q)}</b> ${esc(u)} · ${fmt(a)} ฿</span>`).join('')}</div>` : ''}
+        ${Object.keys(byB).length > 1 ? `<div class="wltypes">${Object.entries(byB).sort((a, b) => b[1] - a[1]).map(([k, a]) => `<span>👤 ${esc(k)} <b>${fmt(a)} ฿</b></span>`).join('')}</div>` : ''}
+        ${R.rows.length ? '<button class="small-btn sec" id="slCsv" style="margin-top:10px">⬇️ ดาวน์โหลด CSV</button>' : ''}</div>
+      ${man ? `<details class="card jnew box"${S.slNew || crop ? ' open' : ''}><summary>+ บันทึกการขาย</summary><div class="fgrid2">
+        <div><label>วันที่</label><input class="sm" type="date" id="slD" value="${t}" max="${t}"></div>
+        <div><label>ผลผลิต *</label><select class="sm" id="slProd">${PRODUCTS.map(p => `<option value="${p[0]}" data-u="${p[2]}"${crop && crop.product === p[0] ? ' selected' : ''}>${p[3]} ${p[1]}</option>`).join('')}<option value="__c">✏️ อื่น ๆ (พิมพ์เอง)</option></select></div>
+        <div class="w2" id="slCustW" style="display:none"><label>ชื่อผลผลิต *</label><input class="sm" id="slCust" maxlength="38" value="${crop && !crop.product ? esc(crop.crop) : ''}"></div>
+        <div><label>จำนวน *</label><input class="sm" id="slQty" type="number" inputmode="decimal" min="0" step="any"></div>
+        <div><label>หน่วย</label><input class="sm" id="slUnit" maxlength="15"></div>
+        <div><label>ราคาต่อหน่วย (บาท)</label><input class="sm" id="slPrice" type="number" inputmode="decimal" min="0" step="any"></div>
+        <div><label>รวม</label><div class="sm sltotal" id="slSum">0 บาท</div></div>
+        <div class="w2"><label>ผู้ซื้อ / ช่องทาง</label><input class="sm" id="slBuyer" maxlength="60" list="slBuyers" placeholder="เช่น คาเฟ่ People Haus"><datalist id="slBuyers">${[...new Set(['คาเฟ่ People Haus','ลูกค้าหน้าฟาร์ม','ตลาด','ออนไลน์', ...R.rows.map(x => x.buyer).filter(Boolean)])].map(b => `<option value="${esc(b)}">`).join('')}</datalist></div>
+        <div class="w2"><label>มาจากแปลงปลูก</label><select class="sm" id="slCrop"><option value="">— ไม่ระบุ —</option>${R.crops.map(c => `<option value="${c.id}"${crop && crop.id === c.id ? ' selected' : ''}>${esc(c.crop)} · ${esc(ZN(c.zone))}${c.plot ? ' · ' + esc(c.plot) : ''}</option>`).join('')}</select></div>
+        <div class="w2"><label>หมายเหตุ</label><input class="sm" id="slNote" maxlength="200"></div></div>
+        <div class="msg" id="slMsg"></div><button class="btn btn-primary" id="slSave">💰 บันทึกการขาย</button></details>` : ''}
+      ${R.rows.length ? `<div class="card" style="padding:2px 14px">${R.rows.map(x => `<div class="li"><div class="ic">${PI(x.product)}</div><div class="tx"><b>${esc(PN(x.product))} ${fmt(x.qty)} ${esc(x.unit)}</b><div class="sub">${thD(x.d)}${x.buyer ? ' · ' + esc(x.buyer) : ''}${x.price ? ` · ${fmt(x.price)} ฿/${esc(x.unit)}` : ''} · บันทึกโดย ${esc(x.nick || x.name)}</div>${x.note ? `<div class="sub">${esc(x.note)}</div>` : ''}</div><div class="stq"><b>${fmt(x.amount)}</b><small>บาท</small>${x.by_emp === S.me.id || S.me.role === 'owner' ? `<button class="lnk" data-sldel="${x.id}" style="font-size:11.5px;color:var(--err)">${S.slDel === x.id ? 'ยืนยันลบ' : 'ลบ'}</button>` : ''}</div></div>`).join('')}</div>`
+        : '<div class="empty" style="padding:20px 10px">ยังไม่มีการขายในช่วงนี้</div>'}`;
   },
   async worklog(){
     const t = bkkToday(), r = S.wlRange || 'month';
@@ -1555,16 +1744,13 @@ ${wcList(L)}</div>`).join('')
     if (P.emps || P.salary) m.push(['👥','ทะเบียนพนักงาน','a-emps']);
     if (P.payroll) m.push(['💰','เงินเดือน & สลิป','a-pay']);
     if (S.me.role === 'owner' || P.payroll){ if (S.me.role === 'owner'){ try { const L = await api('ledgerAll'); S.lgCount = L.rows.filter(r => billSt(r) === 'submitted' || r.status === 'approved').length; } catch {} } m.push(['🧾','บัญชีเบิกจ่าย','a-ledger', S.lgCount]); }
-    if (P.jobs !== 'none') m.push(['🗂️','จ่ายงาน & ติดตาม','a-jobs']);
-    if (P.cal) m.push(['📅','ลงกิจกรรมปฏิทิน','calnew']);
-    if (P.att !== 'none') r.push(['🗓️','ปฏิทินคนลา','leavecal'],['🕘','การลงเวลารายวัน','a-att'],['🗓️','รายงานเข้า-ออกงานรายเดือน','a-attm']);
-    if (P.yield || P.jobs !== 'none') r.push(['📋','รายงานงานฟาร์มรายวัน','a-daily']);
-    if (P.yield) r.push(['📊','ผลผลิตฟาร์ม','a-yield']);
-    if (P.settings) st.push(['⚙️','ตั้งค่าระบบ','a-settings'],['🗺️','พื้นที่ฟาร์ม','a-zones'],['📌','จุดฟาร์ม (GPS)','a-office'],['📆','วันหยุดบริษัท','holidays'],['🔐','สิทธิ์การใช้งาน','a-perms']);
+    if (P.att !== 'none') r.push(['🕘','การลงเวลารายวัน','a-att'],['🗓️','รายงานเข้า-ออกงานรายเดือน','a-attm']);
+    if (P.settings) st.push(['⚙️','ตั้งค่าระบบ','a-settings'],['📌','จุดฟาร์ม (GPS)','a-office'],['🔐','สิทธิ์การใช้งาน','a-perms']);
     const sec = (t, L, mt) => L.length ? `<div class="sec-title"${mt ? ' style="margin-top:18px"' : ''}>${t}</div><div class="tiles">${L.map(tileHtml).join('')}</div>` : '';
     await refreshPend(); nav();
     return `<div class="topbar"><h2 style="padding-left:4px">${S.me.role === 'owner' ? 'เมนูผู้บริหาร' : 'เมนูจัดการ'}</h2></div>${pendBanner()}<div class="mut" style="margin:-8px 0 12px">ระดับ "${ROLES[S.me.role]}" · เห็นเฉพาะเมนูที่มีสิทธิ์</div>
-      ${sec('การจัดการ', m)}${sec('รายงาน', r, 1)}${sec('ตั้งค่าระบบ', st, 1)}`;
+      ${sec('การจัดการ', m)}${sec('รายงานบุคคล', r, 1)}${sec('ตั้งค่าระบบ', st, 1)}
+      <div class="mut" style="margin-top:16px;font-size:12.5px">งานฟาร์ม ปฏิทิน พื้นที่ คลัง และผลผลิต อยู่ในแท็บ 🌾 งานฟาร์ม</div>`;
   },
   async 'a-settings'(){
     const s = S.settings || {}, w = s.work || {}, f = s.farm || {}, c = s.company || {};
@@ -1717,6 +1903,71 @@ AFTER.checkin = () => {
 
 AFTER.profile = () => { const b = $('logoutBtn'); if (b) b.onclick = () => { if (!S.logoutOk){ S.logoutOk = true; return render(); } run(b, async () => { try { await api('logout'); } catch {} setSess(''); S.logoutOk = false; try { if (liffReady && liff.isLoggedIn() && !liff.isInClient()) liff.logout(); } catch {} loginShell('<div class="msg show">ออกจากระบบแล้ว</div><button class="btn btn-primary" onclick="location.reload()">เข้าสู่ระบบอีกครั้ง</button>'); }); }; };
 
+// ----- farm modules: handlers -----
+const $$ = q => [...document.querySelectorAll(q)];
+AFTER.stock = () => {
+  $$('[data-stcat]').forEach(b => b.onclick = () => { S.stCat = b.dataset.stcat; render(); });
+  $$('[data-stsel]').forEach(b => b.onclick = () => { S.stSel = S.stSel === b.dataset.stsel ? null : b.dataset.stsel; S.stKind = 'out'; S.stEditItem = null; render(); });
+  $$('[data-stkind]').forEach(b => b.onclick = () => { S.stKind = b.dataset.stkind; render(); });
+  const nb = $('stNewBox'); if (nb) nb.ontoggle = () => { S.stNew = nb.open; };
+  const add = $('stAdd'); if (add) add.onclick = () => run(add, async () => {
+    try { await api('stockItemSave', { name:$('stName').value, cat:$('stCatN').value, unit:$('stUnit').value, qty:$('stQty').value, min_qty:$('stMin').value, note:$('stNote').value }, 'hr-cal'); S.stNew = false; toast('เพิ่มวัสดุแล้ว'); render(); } catch (e){ flash('stNewMsg', e.message); } });
+  const sv = $('smSave'); if (sv) sv.onclick = () => run(sv, async () => {
+    try { const r = await api('stockMove', { item:S.stSel, kind:S.stKind || 'out', qty:$('smQty').value, zone:($('smZone') || {}).value, cost:($('smCost') || {}).value, note:$('smNote').value }, 'hr-cal'); toast(`บันทึกแล้ว · คงเหลือ ${fmt(r.qty)}`); render(); } catch (e){ flash('smMsg', e.message); } });
+  const hs = $('smHist'); if (hs) hs.onclick = () => run(hs, async () => { const it = S.stData.items.find(x => x.id === S.stSel), R = await api('stockHistory', { item:S.stSel }, 'hr-cal');
+    $('smHistBox').innerHTML = R.rows.length ? `<div class="sec-title" style="margin-top:12px;font-size:13px">ประวัติ ${esc(it.name)}</div>${R.rows.map(m => stMoveRow(m, { unit:it.unit })).join('')}` : '<div class="empty">ยังไม่มีประวัติ</div>'; });
+  const ed = $('smEdit'); if (ed) ed.onclick = () => { S.stEditItem = S.stEditItem ? null : S.stSel; S.seOffOk = false; render(); };
+  const save = (active) => api('stockItemSave', { id:S.stSel, name:$('seName').value, cat:$('seCat').value, unit:$('seUnit').value, min_qty:$('seMin').value, note:$('seNote').value, active }, 'hr-cal');
+  const se = $('seSave'); if (se) se.onclick = () => run(se, async () => { try { await save(true); S.stEditItem = null; toast('บันทึกแล้ว'); render(); } catch (e){ flash('seMsg', e.message); } });
+  const so = $('seOff'); if (so) so.onclick = () => { if (!S.seOffOk){ S.seOffOk = true; so.textContent = 'ยืนยันเลิกใช้'; return; } run(so, async () => { try { await save(false); S.stSel = null; S.stEditItem = null; toast('เลิกใช้วัสดุแล้ว'); render(); } catch (e){ flash('seMsg', e.message); } }); };
+};
+AFTER.animals = () => {
+  $$('[data-ansel]').forEach(b => b.onclick = () => { S.anSel = S.anSel === b.dataset.ansel ? null : b.dataset.ansel; render(); });
+  $$('[data-anev]').forEach(b => b.onclick = () => { S.anKindEv = b.dataset.anev; render(); });
+  const add = $('anAdd'); if (add) add.onclick = () => run(add, async () => {
+    try { await api('animalSave', { kind:$('anKind').value, name:$('anName').value, zone:$('anZone').value, count:$('anCount').value, note:$('anNote').value }, 'hr-cal'); toast('เพิ่มในทะเบียนแล้ว'); render(); } catch (e){ flash('anNewMsg', e.message); } });
+  const sv = $('aeSave'); if (sv) sv.onclick = () => run(sv, async () => {
+    try { const r = await api('animalEvent', { animal:S.anSel, type:S.anKindEv || 'vaccine', qty:($('aeQty') || {}).value, d:$('aeD').value, next_due:($('aeNext') || {}).value, amount:($('aeAmt') || {}).value, note:$('aeNote').value }, 'hr-cal'); toast(`บันทึกแล้ว · ตอนนี้ ${fmt(r.count)} ตัว`); render(); } catch (e){ flash('aeMsg', e.message); } });
+};
+AFTER.recur = () => {
+  $$('[data-rcedit]').forEach(b => b.onclick = () => { S.rcEdit = b.dataset.rcedit || null; render(); window.scrollTo(0, 0); });
+  $$('[data-rcact]').forEach(b => b.onclick = () => run(b, async () => { const r = S.rcData.rows.find(x => x.id === b.dataset.rcact); try { await api('recurSave', { ...r, active:!r.active }, 'hr-cal'); toast(r.active ? 'หยุดงานประจำไว้แล้ว' : 'เปิดใช้งานประจำแล้ว'); render(); } catch (e){ toast(e.message); } }));
+  if (!$('rcSave')) return;
+  const ty = $('rcType'); ty.onchange = () => { $('rcTaskW').style.display = ty.value === 'other' ? '' : 'none'; };
+  plotSync('rcZone', 'rcPlotBox', 'rcPlot');
+  $$('[data-rcevery]').forEach(b => b.onclick = () => { $('rcEvery').value = b.dataset.rcevery; $$('[data-rcevery]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('rcSave').onclick = () => run($('rcSave'), async () => {
+    const to = $$('[data-rcto]:checked').map(i => i.value);
+    try { await api('recurSave', { id:S.rcEdit === 'new' ? null : S.rcEdit, task:ty.value, task_text:$('rcTask').value, zone:$('rcZone').value, plot:plotVal('rcPlot'), every_days:$('rcEvery').value, next_due:$('rcNext').value, pri:$('rcPri').value, group_work:$('rcGroup').checked, detail:$('rcDetail').value, assignees:to, active:true }, 'hr-cal');
+      S.rcEdit = null; toast('บันทึกงานประจำแล้ว'); render(); } catch (e){ flash('rcMsg', e.message); } });
+};
+AFTER.crops = () => {
+  $$('[data-credit]').forEach(b => b.onclick = () => { S.crEdit = b.dataset.credit || null; render(); window.scrollTo(0, 0); });
+  $$('[data-crst]').forEach(b => b.onclick = () => run(b, async () => { const [id, st] = b.dataset.crst.split(':'); try { await api('cropStatus', { id, status:st }, 'hr-cal'); toast(st === 'harvested' ? 'ปิดแปลง: เก็บเกี่ยวแล้ว' : 'อัปเดตแล้ว'); render(); } catch (e){ toast(e.message); } }));
+  $$('[data-crsale]').forEach(b => b.onclick = () => { S.slCrop = b.dataset.crsale; go('sales'); });
+  const all = $('crAll'); if (all) all.onclick = () => { S.crAll = !S.crAll; render(); };
+  if (!$('crSave')) return;
+  plotSync('crZone', 'crPlotBox', 'crPlot');
+  $$('[data-crplus]').forEach(b => b.onclick = () => { $('crExp').value = addDaysISO($('crPlant').value || bkkToday(), +b.dataset.crplus); });
+  $('crCrop').onchange = () => { const p = PRODUCTS.find(x => x[1] === $('crCrop').value.trim()); if (p) $('crProd').value = p[0]; };
+  $('crSave').onclick = () => run($('crSave'), async () => {
+    try { await api('cropSave', { id:S.crEdit === 'new' ? null : S.crEdit, crop:$('crCrop').value, product:$('crProd').value, zone:$('crZone').value, plot:plotVal('crPlot'), plant_d:$('crPlant').value, expect_d:$('crExp').value, area:$('crArea').value, note:$('crNote').value }, 'hr-cal');
+      S.crEdit = null; toast('บันทึกแปลงปลูกแล้ว'); render(); } catch (e){ flash('crMsg', e.message); } });
+};
+AFTER.sales = () => {
+  $$('[data-slr]').forEach(b => b.onclick = () => { S.slRange = b.dataset.slr; render(); });
+  $$('[data-sldel]').forEach(b => b.onclick = () => { if (S.slDel !== b.dataset.sldel){ S.slDel = b.dataset.sldel; b.textContent = 'ยืนยันลบ'; return; } run(b, async () => { try { await api('saleDelete', { id:S.slDel }, 'hr-cal'); S.slDel = null; toast('ลบรายการแล้ว'); render(); } catch (e){ toast(e.message); } }); });
+  const csv = $('slCsv'); if (csv) csv.onclick = () => { const R = S.slData; csvSave([['วันที่','ผลผลิต','จำนวน','หน่วย','ราคา/หน่วย','รวม (บาท)','ผู้ซื้อ','พื้นที่','หมายเหตุ','บันทึกโดย'], ...R.rows.map(x => [x.d, PN(x.product), x.qty, x.unit, x.price, x.amount, x.buyer, x.zone ? ZN(x.zone) : '', x.note, x.nick || x.name])], `ขายผลผลิต_${R.from}_${R.to}.csv`); };
+  if (!$('slSave')) return;
+  const pr = $('slProd'), sum = () => { $('slSum').textContent = fmt((+$('slQty').value || 0) * (+$('slPrice').value || 0)) + ' บาท'; };
+  const syncP = () => { const o = pr.selectedOptions[0]; $('slCustW').style.display = pr.value === '__c' ? '' : 'none'; if (o && o.dataset.u) $('slUnit').value = o.dataset.u; };
+  pr.onchange = syncP; syncP(); if (S.slCrop){ const c = S.slData.crops.find(x => x.id === S.slCrop); if (c && !c.product){ pr.value = '__c'; syncP(); } }
+  $('slQty').oninput = sum; $('slPrice').oninput = sum;
+  $('slSave').onclick = () => run($('slSave'), async () => {
+    const prod = pr.value === '__c' ? ($('slCust').value.trim() ? 'c:' + $('slCust').value.trim() : '') : pr.value, crop = $('slCrop').value, c = crop && S.slData.crops.find(x => x.id === crop);
+    try { const r = await api('saleSave', { d:$('slD').value, product:prod, qty:$('slQty').value, unit:$('slUnit').value, price:$('slPrice').value, buyer:$('slBuyer').value, crop_id:crop, zone:c ? c.zone : '', note:$('slNote').value }, 'hr-cal');
+      S.slCrop = null; toast(`บันทึกการขายแล้ว · ${fmt(r.amount)} บาท`); render(); } catch (e){ flash('slMsg', e.message); } });
+};
 AFTER.worklog = () => {
   const em = $('wlEmp'); if (em) em.onchange = () => { S.wlEmp = em.value; render(); };
   document.querySelectorAll('[data-wlr]').forEach(b => b.onclick = () => { S.wlRange = b.dataset.wlr; render(); });
@@ -1950,7 +2201,31 @@ function mockApi(action, p){
       { id:'e1', type:'trip', title:'ทัศนศึกษา โรงเรียนตัวอย่าง', start_date:bkkToday(), end_date:null, time_text:'09:00–15:00', zone:'G', pax:45, contact:'', detail:'', depts:['ฝ่ายบริการ'], by_name:'ธนกิจ', by_emp:'EMP022' }],
     regs:[{ id:'r1', line_name:'Boonma', line_picture:'', phone:'0812345678', nick:'มา', emp_id:null, created_at:new Date().toISOString() }] });
   const ok = x => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(x))), 80)), bad = m => new Promise((_, r) => setTimeout(() => r(new Error(m)), 80));
+  const FM = M.fm || (M.fm = { items:[{ id:'s1', name:'อาหารไก่ไข่', cat:'feed', unit:'กระสอบ', qty:3, min_qty:4, note:'', active:true }, { id:'s2', name:'ปุ๋ยหมักมูลวัว', cat:'fert', unit:'กระสอบ', qty:20, min_qty:5, note:'', active:true }, { id:'s3', name:'น้ำมันเครื่องตัดหญ้า', cat:'fuel', unit:'ลิตร', qty:12, min_qty:0, note:'', active:true }],
+    moves:[{ id:'m1', item_id:'s1', kind:'out', qty:1, zone:'D', note:'ให้ไก่ โรงเรือน 1', at:new Date().toISOString(), nick:'มา' }],
+    animals:[{ id:'a1', kind:'ไก่ไข่', name:'ไก่ไข่ โรงเรือน 1', zone:'D', count:120, note:'', active:true }, { id:'a2', kind:'แพะ', name:'แพะ คอก 2', zone:'D', count:8, note:'', active:true }],
+    aev:[{ id:'e1', animal_id:'a1', type:'vaccine', qty:0, d:addDaysISO(bkkToday(), -25), next_due:addDaysISO(bkkToday(), 3), note:'นิวคาสเซิล', nick:'มา' }],
+    recur:[{ id:'r1', task:'mow', zone:'U', plot:null, every_days:30, next_due:addDaysISO(bkkToday(), 12), pri:'normal', detail:'', group_work:false, assignees:['EMP001'], active:true }],
+    crops:[{ id:'c1', crop:'ผักสลัดกรีนโอ๊ค', product:'salad', zone:'F', plot:null, area:'3 แปลง', plant_d:addDaysISO(bkkToday(), -38), expect_d:addDaysISO(bkkToday(), 5), status:'growing', sold:0, note:'' }],
+    sales:[{ id:'x1', d:bkkToday(), product:'egg', qty:300, unit:'ฟอง', price:4, amount:1200, buyer:'คาเฟ่ People Haus', zone:'D', crop_id:null, note:'', by_emp:'EMP022', nick:'กิจ' }] });
   switch (action){
+    case 'farmSummary': return ok({ lowStock:FM.items.filter(i => i.min_qty && i.qty <= i.min_qty).length, animalDue:1, harvestDue:FM.crops.filter(c => c.status === 'growing' && c.expect_d && c.expect_d <= addDaysISO(bkkToday(), 7)).length });
+    case 'stockList': return ok({ items:FM.items, moves:FM.moves, canManage:true });
+    case 'stockItemSave': { if (p.id){ Object.assign(FM.items.find(i => i.id === p.id), { name:p.name, cat:p.cat, unit:p.unit, min_qty:+p.min_qty || 0, note:p.note, active:p.active !== false }); } else { if (!String(p.name || '').trim()) throw new Error('กรุณาใส่ชื่อวัสดุ'); FM.items.push({ id:'s' + Date.now(), name:p.name, cat:p.cat, unit:p.unit || 'หน่วย', qty:+p.qty || 0, min_qty:+p.min_qty || 0, note:p.note, active:true }); } return ok({ ok:true }); }
+    case 'stockMove': { const it = FM.items.find(i => i.id === p.item), q = +p.qty; if (!(q > 0) && p.kind !== 'adjust') throw new Error('กรุณาใส่จำนวนให้ถูกต้อง'); const nq = p.kind === 'in' ? it.qty + q : p.kind === 'out' ? it.qty - q : q; if (nq < 0) throw new Error(`คงเหลือไม่พอ (เหลือ ${it.qty} ${it.unit})`); FM.moves.unshift({ id:'m' + Date.now(), item_id:it.id, kind:p.kind, qty:p.kind === 'adjust' ? nq - it.qty : q, zone:p.zone, note:p.note, at:new Date().toISOString(), nick:M.me.nick }); it.qty = nq; return ok({ ok:true, qty:nq }); }
+    case 'stockHistory': return ok({ rows:FM.moves.filter(m => m.item_id === p.item) });
+    case 'animalList': return ok({ animals:FM.animals, events:FM.aev, canManage:true });
+    case 'animalSave': FM.animals.push({ id:'a' + Date.now(), kind:p.kind, name:p.name, zone:p.zone, count:+p.count || 0, note:p.note, active:true }); return ok({ ok:true });
+    case 'animalEvent': { const a = FM.animals.find(x => x.id === p.animal), q = +p.qty || 0, dl = ['born','bought'].includes(p.type) ? q : ['died','sold'].includes(p.type) ? -q : 0; if (['vaccine','treat'].includes(p.type) && !p.note) throw new Error('กรุณาระบุชื่อวัคซีน/ยา หรืออาการ'); a.count += dl; FM.aev.unshift({ id:'e' + Date.now(), animal_id:a.id, type:p.type, qty:q, d:p.d, next_due:p.next_due || null, amount:+p.amount || null, note:p.note, nick:M.me.nick }); return ok({ ok:true, count:a.count }); }
+    case 'recurList': return ok({ rows:FM.recur, people:M.people });
+    case 'recurSave': { if (!(p.assignees || []).length) throw new Error('กรุณาเลือกคนรับงานอย่างน้อย 1 คน'); const v = { task:p.task, task_text:p.task_text, zone:p.zone, plot:p.plot, every_days:+p.every_days, next_due:p.next_due, pri:p.pri, detail:p.detail, group_work:!!p.group_work, assignees:p.assignees, active:p.active !== false }; if (p.id) Object.assign(FM.recur.find(r => r.id === p.id), v); else FM.recur.push({ id:'r' + Date.now(), ...v }); return ok({ ok:true }); }
+    case 'cropList': return ok({ rows:FM.crops, canManage:true });
+    case 'cropSave': { const v = { crop:p.crop, product:p.product, zone:p.zone, plot:p.plot, plant_d:p.plant_d, expect_d:p.expect_d || null, area:p.area, note:p.note }; if (!p.crop) throw new Error('กรุณาเลือกพื้นที่และใส่ชื่อพืช'); if (p.id) Object.assign(FM.crops.find(c => c.id === p.id), v); else FM.crops.unshift({ id:'c' + Date.now(), status:'growing', sold:0, ...v }); return ok({ ok:true }); }
+    case 'cropStatus': Object.assign(FM.crops.find(c => c.id === p.id), { status:p.status, done_d:p.status === 'growing' ? null : bkkToday() }); return ok({ ok:true });
+    case 'salesList': return ok({ from:p.from, to:p.to, rows:FM.sales.filter(s => s.d >= p.from && s.d <= p.to), crops:FM.crops, canManage:true });
+    case 'saleSave': { if (!p.product) throw new Error('กรุณาเลือกผลผลิต'); if (!(+p.qty > 0)) throw new Error('กรุณาใส่จำนวน'); const amount = +p.qty * (+p.price || 0); FM.sales.unshift({ id:'x' + Date.now(), d:p.d, product:p.product, qty:+p.qty, unit:p.unit, price:+p.price || 0, amount, buyer:p.buyer, zone:p.zone, crop_id:p.crop_id, note:p.note, by_emp:M.me.id, nick:M.me.nick }); const c = FM.crops.find(x => x.id === p.crop_id); if (c) c.sold += amount; return ok({ ok:true, amount }); }
+    case 'saleDelete': FM.sales = FM.sales.filter(s => s.id !== p.id); return ok({ ok:true });
+
     case 'me': return ok(M.status === 'linked' ? { status:'linked', me:M.me, perms:{ jobs:'all', att:'all', approve:'all', payroll:true, cal:true, yield:true, regs:true, emps:true, salary:true, settings:true }, unread:1, settings:{ office:{ lat:null, lng:null, radius:200 }, work:{ start:'08:00', end:'17:00' } }, att:M.att } : { status:M.status, reg:M.reg, line:{ name:'Thanakit' } });
     case 'register': M.me.nick = p.nick; M.status = p.phone === '0661515636' ? 'linked' : 'pending'; M.reg = p; M.regs[0].full_name = 'บุญมา กิ้งทอง'; M.regs[0].emp_id = 'EMP001'; return ok({ status:M.status });
     case 'jobsMine': return ok({ rows:M.jobs.filter(j => j.assignees.includes(M.me.id)), people:M.people });
